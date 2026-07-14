@@ -88,6 +88,26 @@ export function DashboardView({ onQuickAction, onProcessing }: DashboardViewProp
     setSummary(data)
   }
 
+  // Rebusca silenciosa do painel para o período atualmente selecionado,
+  // mantendo os totais em sincronia com o que outra pessoa lançou.
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadDashboard(selectedRange).catch((error) => console.error(error))
+      }
+    }
+
+    window.addEventListener('focus', refreshIfVisible)
+    document.addEventListener('visibilitychange', refreshIfVisible)
+    const interval = setInterval(refreshIfVisible, 30000)
+
+    return () => {
+      window.removeEventListener('focus', refreshIfVisible)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
+      clearInterval(interval)
+    }
+  }, [selectedRange])
+
   useEffect(() => {
     let isMounted = true
 

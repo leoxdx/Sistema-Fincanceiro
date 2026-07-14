@@ -16,3 +16,7 @@ node_modules
 .agents
 .env
 .seed.mjs
+
+# Build artifacts
+tsconfig.tsbuildinfo
+skills-lock.json

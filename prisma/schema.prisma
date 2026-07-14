@@ -39,6 +39,10 @@ model Payment {
   method     PaymentMethod
   date       DateTime
   createdAt  DateTime      @default(now())
+
+  @@index([date])
+  @@index([createdAt])
+  @@index([patientId])
 }
 
 model Expense {
@@ -47,4 +51,7 @@ model Expense {
   amount     Float
   date       DateTime
   createdAt  DateTime @default(now())
+
+  @@index([date])
+  @@index([createdAt])
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { View, Payment, Expense } from '@/lib/types'
 import { Sidebar } from './sidebar'
 import { DashboardView } from './dashboard-view'
@@ -36,12 +36,35 @@ export function Dashboard({ onLogout }: DashboardProps) {
     }
   }
 
+  // Rebusca silenciosa dos dados do mês/ano selecionado (sem overlay de loading).
+  // Usada para manter as telas em sincronia quando outra pessoa lança algo.
+  const refreshData = useCallback(async () => {
+    try {
+      const [paymentsRes, expensesRes] = await Promise.all([
+        fetch(`/api/payments?month=${currentMonth}&year=${currentYear}`),
+        fetch(`/api/expenses?month=${currentMonth}&year=${currentYear}`)
+      ])
+
+      if (!paymentsRes.ok || !expensesRes.ok) return
+
+      const [paymentsData, expensesData] = await Promise.all([
+        paymentsRes.json(),
+        expensesRes.json()
+      ])
+
+      setPayments(paymentsData)
+      setExpenses(expensesData)
+    } catch (error) {
+      console.error(error)
+    }
+  }, [currentMonth, currentYear])
+
   useEffect(() => {
     const loadInitialData = async () => {
       try {
         const month = String(new Date().getMonth() + 1).padStart(2, '0')
         const year = String(new Date().getFullYear())
-        
+
         const [paymentsRes, expensesRes] = await Promise.all([
           fetch(`/api/payments?month=${month}&year=${year}`),
           fetch(`/api/expenses?month=${month}&year=${year}`)
@@ -70,6 +93,27 @@ export function Dashboard({ onLogout }: DashboardProps) {
 
     loadInitialData()
   }, [])
+
+  // Mantém os dados atualizados sem precisar dar F5:
+  // - quando a pessoa volta para a aba/janela
+  // - em background a cada 30s (só com a aba visível, para não gastar à toa)
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') {
+        refreshData()
+      }
+    }
+
+    window.addEventListener('focus', refreshIfVisible)
+    document.addEventListener('visibilitychange', refreshIfVisible)
+    const interval = setInterval(refreshIfVisible, 30000)
+
+    return () => {
+      window.removeEventListener('focus', refreshIfVisible)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
+      clearInterval(interval)
+    }
+  }, [refreshData])
 
   const handleAddPayment = async (payment: Omit<Payment, 'id'>) => {
     try {
