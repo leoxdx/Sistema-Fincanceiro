@@ -3,12 +3,13 @@
 import { View } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { 
-  LayoutDashboard, 
-  Users, 
-  Receipt, 
-  FileSpreadsheet, 
-  Menu, 
+import {
+  LayoutDashboard,
+  Users,
+  Receipt,
+  Package,
+  FileSpreadsheet,
+  Menu,
   X,
   LogOut
 } from 'lucide-react'
@@ -25,6 +26,7 @@ const navItems: { view: View; label: string; icon: React.ReactNode }[] = [
   { view: 'dashboard', label: 'Painel', icon: <LayoutDashboard className="h-5 w-5" /> },
   { view: 'payments', label: 'Pacientes', icon: <Users className="h-5 w-5" /> },
   { view: 'expenses', label: 'Lançar Despesa', icon: <Receipt className="h-5 w-5" /> },
+  { view: 'inventory', label: 'Estoque', icon: <Package className="h-5 w-5" /> },
   { view: 'reports', label: 'Exportar Relatórios', icon: <FileSpreadsheet className="h-5 w-5" /> },
 ]
 

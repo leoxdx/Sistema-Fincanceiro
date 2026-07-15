@@ -16,6 +16,11 @@ enum PaymentMethod {
   cash
 }
 
+enum MovementType {
+  entrada
+  saida
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique()
@@ -53,5 +58,36 @@ model Expense {
   createdAt  DateTime @default(now())
 
   @@index([date])
+  @@index([createdAt])
+}
+
+model Material {
+  id          Int             @id @default(autoincrement())
+  name        String
+  category    String          @default("Geral")
+  unit        String          @default("Unidade")
+  quantity    Float           @default(0)
+  minQuantity Float           @default(0)
+  unitCost    Float           @default(0)
+  supplier    String          @default("")
+  notes       String          @default("")
+  movements   StockMovement[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([name])
+  @@index([category])
+}
+
+model StockMovement {
+  id         Int          @id @default(autoincrement())
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  materialId Int
+  type       MovementType
+  quantity   Float
+  reason     String       @default("")
+  createdAt  DateTime     @default(now())
+
+  @@index([materialId])
   @@index([createdAt])
 }

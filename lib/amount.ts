@@ -36,3 +36,14 @@ export function validateTransactionAmount(value: string): string | null {
 
   return null
 }
+
+export const MAX_STOCK_QUANTITY = 1000000
+
+// Reaproveita o parser de moeda (aceita virgula/ponto e ate 2 casas decimais).
+// Aceita zero, ao contrario de validateTransactionAmount.
+export function parseQuantity(value: string): number | null {
+  const amount = parseCurrencyAmount(value)
+  if (amount === null) return null
+  if (amount > MAX_STOCK_QUANTITY) return null
+  return amount
+}

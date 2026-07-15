@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { View, Payment, Expense } from '@/lib/types'
+import { View, Payment, Expense, Material, MovementType } from '@/lib/types'
 import { Sidebar } from './sidebar'
 import { DashboardView } from './dashboard-view'
 import { PaymentsView } from './payments-view'
 import { ExpensesView } from './expenses-view'
+import { InventoryView } from './inventory-view'
+import { MaterialFormData } from './material-modal'
 import { ReportsView } from './reports-view'
 import { ProcessingOverlay } from '@/components/ui/processing-overlay'
 import { toast } from 'sonner'
@@ -19,6 +21,7 @@ export function Dashboard({ onLogout }: DashboardProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [payments, setPayments] = useState<Payment[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const [materials, setMaterials] = useState<Material[]>([])
   const [loading, setLoading] = useState(true)
   const [processingMessage, setProcessingMessage] = useState<string | null>(null)
   const [currentMonth, setCurrentMonth] = useState(String(new Date().getMonth() + 1).padStart(2, '0'))
@@ -40,20 +43,23 @@ export function Dashboard({ onLogout }: DashboardProps) {
   // Usada para manter as telas em sincronia quando outra pessoa lança algo.
   const refreshData = useCallback(async () => {
     try {
-      const [paymentsRes, expensesRes] = await Promise.all([
+      const [paymentsRes, expensesRes, materialsRes] = await Promise.all([
         fetch(`/api/payments?month=${currentMonth}&year=${currentYear}`),
-        fetch(`/api/expenses?month=${currentMonth}&year=${currentYear}`)
+        fetch(`/api/expenses?month=${currentMonth}&year=${currentYear}`),
+        fetch('/api/materials')
       ])
 
-      if (!paymentsRes.ok || !expensesRes.ok) return
+      if (!paymentsRes.ok || !expensesRes.ok || !materialsRes.ok) return
 
-      const [paymentsData, expensesData] = await Promise.all([
+      const [paymentsData, expensesData, materialsData] = await Promise.all([
         paymentsRes.json(),
-        expensesRes.json()
+        expensesRes.json(),
+        materialsRes.json()
       ])
 
       setPayments(paymentsData)
       setExpenses(expensesData)
+      setMaterials(materialsData)
     } catch (error) {
       console.error(error)
     }
@@ -65,22 +71,25 @@ export function Dashboard({ onLogout }: DashboardProps) {
         const month = String(new Date().getMonth() + 1).padStart(2, '0')
         const year = String(new Date().getFullYear())
 
-        const [paymentsRes, expensesRes] = await Promise.all([
+        const [paymentsRes, expensesRes, materialsRes] = await Promise.all([
           fetch(`/api/payments?month=${month}&year=${year}`),
-          fetch(`/api/expenses?month=${month}&year=${year}`)
+          fetch(`/api/expenses?month=${month}&year=${year}`),
+          fetch('/api/materials')
         ])
 
-        if (!paymentsRes.ok || !expensesRes.ok) {
+        if (!paymentsRes.ok || !expensesRes.ok || !materialsRes.ok) {
           throw new Error('Falha ao carregar dados do backend')
         }
 
-        const [paymentsData, expensesData] = await Promise.all([
+        const [paymentsData, expensesData, materialsData] = await Promise.all([
           paymentsRes.json(),
-          expensesRes.json()
+          expensesRes.json(),
+          materialsRes.json()
         ])
 
         setPayments(paymentsData)
         setExpenses(expensesData)
+        setMaterials(materialsData)
         setCurrentMonth(month)
         setCurrentYear(year)
       } catch (error) {
@@ -251,6 +260,97 @@ export function Dashboard({ onLogout }: DashboardProps) {
     }
   }
 
+  const handleAddMaterial = async (data: MaterialFormData) => {
+    try {
+      const response = await fetch('/api/materials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+
+      if (!response.ok) {
+        throw new Error('Não foi possível salvar o material')
+      }
+
+      const newMaterial = await response.json()
+      setMaterials((current) => [...current, newMaterial].sort((a, b) => a.name.localeCompare(b.name)))
+      toast.success('Material adicionado com sucesso!')
+    } catch (error) {
+      console.error(error)
+      toast.error('Erro ao salvar o material.')
+      throw error
+    }
+  }
+
+  const handleEditMaterial = async (id: string, data: MaterialFormData) => {
+    try {
+      const response = await fetch(`/api/materials/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+
+      if (!response.ok) {
+        throw new Error('Não foi possível atualizar o material')
+      }
+
+      const updated = await response.json()
+      setMaterials((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)).sort((a, b) => a.name.localeCompare(b.name))
+      )
+      toast.success('Material atualizado com sucesso!')
+    } catch (error) {
+      console.error(error)
+      toast.error('Erro ao atualizar o material.')
+      throw error
+    }
+  }
+
+  const handleDeleteMaterial = async (id: string) => {
+    try {
+      const response = await fetch(`/api/materials/${id}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        throw new Error('Não foi possível excluir o material')
+      }
+
+      setMaterials((current) => current.filter((material) => material.id !== id))
+      toast.success('Material excluído com sucesso!')
+    } catch (error) {
+      console.error(error)
+      toast.error('Erro ao excluir o material.')
+      throw error
+    }
+  }
+
+  const handleMovement = async (
+    materialId: string,
+    data: { type: MovementType; quantity: number; reason: string }
+  ) => {
+    try {
+      const response = await fetch(`/api/materials/${materialId}/movements`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null)
+        throw new Error(payload?.message ?? 'Não foi possível registrar a movimentação')
+      }
+
+      const { material } = await response.json()
+      setMaterials((current) => current.map((item) => (item.id === material.id ? material : item)))
+      toast.success(data.type === 'entrada' ? 'Entrada registrada!' : 'Saída registrada!')
+    } catch (error) {
+      console.error(error)
+      toast.error(error instanceof Error ? error.message : 'Erro ao registrar a movimentação.')
+      throw error
+    }
+  }
+
   const handlePaymentFilter = async (month: string, year: string) => {
     await withProcessing('Carregando pagamentos...', async () => {
       const response = await fetch(`/api/payments?month=${month}&year=${year}`)
@@ -309,12 +409,14 @@ export function Dashboard({ onLogout }: DashboardProps) {
               {currentView === 'dashboard' && 'Painel'}
               {currentView === 'payments' && 'Pacientes'}
               {currentView === 'expenses' && 'Lançar Despesa'}
+              {currentView === 'inventory' && 'Estoque'}
               {currentView === 'reports' && 'Exportar Relatórios'}
             </h1>
             <p className="text-zinc-500 mt-1">
               {currentView === 'dashboard' && 'Visão geral do seu consultório'}
               {currentView === 'payments' && 'Gerencie os pagamentos dos pacientes'}
               {currentView === 'expenses' && 'Registre as despesas do consultório'}
+              {currentView === 'inventory' && 'Controle os materiais do consultório'}
               {currentView === 'reports' && 'Exporte relatórios para análise'}
             </p>
           </div>
@@ -349,6 +451,15 @@ export function Dashboard({ onLogout }: DashboardProps) {
                   onEditExpense={handleEditExpense}
                   onDeleteExpense={handleDeleteExpense}
                   onFilterChange={handleExpenseFilter}
+                />
+              )}
+              {currentView === 'inventory' && (
+                <InventoryView
+                  materials={materials}
+                  onAddMaterial={handleAddMaterial}
+                  onEditMaterial={handleEditMaterial}
+                  onDeleteMaterial={handleDeleteMaterial}
+                  onMovement={handleMovement}
                 />
               )}
               {currentView === 'reports' && (
