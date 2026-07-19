@@ -34,6 +34,8 @@ model Patient {
   cpf       String    @unique()
   payments  Payment[]
   createdAt DateTime  @default(now())
+
+  @@index([name])
 }
 
 model Payment {

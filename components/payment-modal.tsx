@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { PaymentMethod, Payment } from '@/lib/types'
+import { useState, useEffect, useRef } from 'react'
+import { PaymentMethod, Payment, Patient } from '@/lib/types'
 import { getTodayDateInputValue } from '@/lib/date-utils'
 import { parseCurrencyAmount, validateTransactionAmount } from '@/lib/amount'
 import { formatCPF, validateCPF } from '@/lib/utils-format'
@@ -28,8 +28,15 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
   const [date, setDate] = useState('')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [suggestions, setSuggestions] = useState<Patient[]>([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  // Evita reabrir a lista logo após selecionar uma sugestão ou ao abrir em modo edição.
+  const skipSearchRef = useRef(false)
 
   useEffect(() => {
+    skipSearchRef.current = true
+    setSuggestions([])
+    setShowSuggestions(false)
     if (initialData) {
       setName(initialData.patientName)
       setCpf(initialData.patientCpf)
@@ -45,6 +52,51 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
     }
     setErrors({})
   }, [initialData, isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return
+    if (skipSearchRef.current) return
+
+    const query = name.trim()
+    if (query.length < 2) {
+      setSuggestions([])
+      setShowSuggestions(false)
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/patients/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal
+        })
+        if (!res.ok) return
+        const data: Patient[] = await res.json()
+        setSuggestions(data)
+        setShowSuggestions(data.length > 0)
+      } catch {
+        // Busca abortada ou falha de rede: apenas não mostra sugestões.
+      }
+    }, 300)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [name, isOpen])
+
+  const handleNameChange = (value: string) => {
+    skipSearchRef.current = false
+    setName(value)
+  }
+
+  const handleSelectPatient = (patient: Patient) => {
+    skipSearchRef.current = true
+    setName(patient.name)
+    setCpf(patient.cpf ? formatCPF(patient.cpf) : '')
+    setSuggestions([])
+    setShowSuggestions(false)
+  }
 
   const handleCpfChange = (value: string) => {
     const cleaned = value.replace(/\D/g, '')
@@ -102,13 +154,39 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
         <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name" className="text-zinc-700">Nome Completo</Label>
-            <Input
-              id="name"
-              placeholder="Nome do paciente"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={errors.name ? 'border-red-500' : ''}
-            />
+            <div className="relative">
+              <Input
+                id="name"
+                placeholder="Nome do paciente"
+                value={name}
+                autoComplete="off"
+                onChange={(e) => handleNameChange(e.target.value)}
+                onFocus={() => setShowSuggestions(suggestions.length > 0)}
+                onBlur={() => setShowSuggestions(false)}
+                className={errors.name ? 'border-red-500' : ''}
+              />
+              {showSuggestions && (
+                <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border border-zinc-200 bg-white py-1 shadow-md">
+                  {suggestions.map((patient) => (
+                    <li key={patient.id}>
+                      <button
+                        type="button"
+                        className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-zinc-100"
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          handleSelectPatient(patient)
+                        }}
+                      >
+                        <span className="text-sm text-zinc-800">{patient.name}</span>
+                        <span className="text-xs text-zinc-500">
+                          {patient.cpf ? formatCPF(patient.cpf) : 'Sem CPF cadastrado'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
           </div>
 
