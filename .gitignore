@@ -18,5 +18,6 @@ node_modules
 .seed.mjs
 
 # Build artifacts
+lib/generated/prisma/
 tsconfig.tsbuildinfo
 skills-lock.json

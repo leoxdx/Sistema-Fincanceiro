@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { Prisma } from '@prisma/client'
+import { Prisma } from '@/lib/generated/prisma'
 import prisma from '@/lib/prisma'
 import { MAX_STOCK_QUANTITY } from '@/lib/amount'
 import { serializeMaterial } from '@/lib/materials'

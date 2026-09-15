@@ -33,6 +33,12 @@ async function diagnose(): Promise<Diagnostic> {
     let code = 'UNCLASSIFIED_ERROR'
     if (typeof candidate === 'string' && /^P\d{4}$/.test(candidate)) {
       code = candidate
+    } else if (/can't reach database server/i.test(message)) {
+      code = 'DATABASE_UNREACHABLE'
+    } else if (/authentication failed/i.test(message)) {
+      code = 'DATABASE_AUTH_FAILED'
+    } else if (/timed out fetching a new connection/i.test(message)) {
+      code = 'DATABASE_POOL_TIMEOUT'
     } else if (/cannot find module|module not found|failed to load external module/i.test(message)) {
       code = 'MODULE_MISSING'
     } else if (/query engine|libssl|openssl|unable to require|could not locate/i.test(message)) {
