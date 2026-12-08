@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
+import { createDemoPayment, isDemoFallbackEnabled, listDemoPayments } from '@/lib/demo-store'
 import { MAX_TRANSACTION_AMOUNT } from '@/lib/amount'
 import { createMonthDateRange, formatDateOnlyFromDate, parseDateOnlyToUtcDate } from '@/lib/date-utils'
 import { createMissingPatientCpfToken, getVisiblePatientCpf, normalizePatientCpf } from '@/lib/patient-cpf'
@@ -17,6 +18,10 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
   const year = searchParams.get('year')
+
+  if (isDemoFallbackEnabled()) {
+    return NextResponse.json(listDemoPayments(month, year))
+  }
 
   let where = {}
   if (month && year) {
@@ -57,6 +62,9 @@ export async function POST(req: Request) {
   }
 
   const { patientName, patientCpf, amount, method, date } = parse.data
+  if (isDemoFallbackEnabled()) {
+    return NextResponse.json(createDemoPayment({ patientName, patientCpf, amount, method, date }))
+  }
   const normalizedCpf = normalizePatientCpf(patientCpf)
   const patient = normalizedCpf
     ? await prisma.patient.upsert({

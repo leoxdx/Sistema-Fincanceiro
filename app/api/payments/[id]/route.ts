@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { Prisma } from '@/lib/generated/prisma'
 import prisma from '@/lib/prisma'
+import { deleteDemoPayment, isDemoFallbackEnabled, updateDemoPayment } from '@/lib/demo-store'
 import { MAX_TRANSACTION_AMOUNT } from '@/lib/amount'
 import { formatDateOnlyFromDate, parseDateOnlyToUtcDate } from '@/lib/date-utils'
 import { createMissingPatientCpfToken, getVisiblePatientCpf, normalizePatientCpf } from '@/lib/patient-cpf'
@@ -28,6 +29,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   const { patientName, patientCpf, amount, method, date } = parse.data
+  if (isDemoFallbackEnabled()) {
+    const updated = updateDemoPayment(paymentId, { patientName, patientCpf, amount, method, date })
+    if (!updated) {
+      return NextResponse.json({ message: 'Pagamento não encontrado' }, { status: 404 })
+    }
+    return NextResponse.json(updated)
+  }
+
   const normalizedCpf = normalizePatientCpf(patientCpf)
   const patient = normalizedCpf
     ? await prisma.patient.upsert({
@@ -73,6 +82,14 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const paymentId = Number(id)
   if (Number.isNaN(paymentId)) {
     return NextResponse.json({ message: 'ID inválido' }, { status: 400 })
+  }
+
+  if (isDemoFallbackEnabled()) {
+    const deleted = deleteDemoPayment(paymentId)
+    if (!deleted) {
+      return NextResponse.json({ message: 'Pagamento não encontrado' }, { status: 404 })
+    }
+    return NextResponse.json({ success: true })
   }
 
   try {

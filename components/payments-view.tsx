@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Payment, PaymentMethod } from '@/lib/types'
 import { formatCurrency, formatDate, getPaymentMethodLabel, getPaymentMethodColor } from '@/lib/utils-format'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Loader2, Plus, Search, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Search, Pencil, Trash2, Users } from 'lucide-react'
 import { PaymentModal } from './payment-modal'
 
 interface PaymentsViewProps {
@@ -27,7 +26,7 @@ interface PaymentsViewProps {
 const months = [
   { value: '01', label: 'Janeiro' },
   { value: '02', label: 'Fevereiro' },
-  { value: '03', label: 'Marco' },
+  { value: '03', label: 'Março' },
   { value: '04', label: 'Abril' },
   { value: '05', label: 'Maio' },
   { value: '06', label: 'Junho' },
@@ -42,6 +41,15 @@ const months = [
 const startYear = 2026
 const years = Array.from({ length: 4 }, (_, i) => String(startYear + i))
 
+function getInitials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
 export function PaymentsView({ payments, onAddPayment, onEditPayment, onDeletePayment, onFilterChange, currentMonth, currentYear }: PaymentsViewProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -49,7 +57,7 @@ export function PaymentsView({ payments, onAddPayment, onEditPayment, onDeletePa
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [filterLoading, setFilterLoading] = useState(false)
 
-  const filteredPayments = payments.filter(payment =>
+  const filteredPayments = payments.filter((payment) =>
     payment.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     payment.patientCpf.includes(searchTerm)
   )
@@ -66,15 +74,9 @@ export function PaymentsView({ payments, onAddPayment, onEditPayment, onDeletePa
 
   const handleSave = async (data: { patientName: string; patientCpf: string; amount: number; method: PaymentMethod; date: string }) => {
     if (editingPayment) {
-      await onEditPayment({
-        ...editingPayment,
-        ...data
-      })
+      await onEditPayment({ ...editingPayment, ...data })
     } else {
-      await onAddPayment({
-        patientId: Date.now().toString(),
-        ...data
-      })
+      await onAddPayment({ patientId: Date.now().toString(), ...data })
     }
     handleModalClose()
   }
@@ -89,195 +91,232 @@ export function PaymentsView({ payments, onAddPayment, onEditPayment, onDeletePa
   }
 
   const totalPayments = filteredPayments.reduce((sum, payment) => sum + payment.amount, 0)
+  const uniquePatients = Array.from(new Set(filteredPayments.map((p) => p.patientName))).slice(0, 6)
 
   return (
-    <div className="space-y-6">
-      <Card className="bg-white shadow-sm">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-            <div className="min-w-0 space-y-2">
-              <Label className="text-sm text-zinc-600">Mes</Label>
+    <div className="space-y-5">
+      {/* Scarlet Top Bento Summary */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="scarlet-hero-gradient relative overflow-hidden rounded-[26px] p-6 text-white shadow-[0_12px_32px_rgba(0,87,255,0.2)] lg:col-span-7">
+          <p className="text-sm font-medium text-white/85">Total recebido no período</p>
+          <p className="mt-2 text-4xl font-light tracking-tight tabular-nums">
+            {formatCurrency(totalPayments)}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {uniquePatients.length > 0 && (
+              <div className="flex -space-x-2">
+                {uniquePatients.map((name) => (
+                  <span
+                    key={name}
+                    title={name}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#1d7bff] bg-white/95 text-[11px] font-semibold text-[#0057ff]"
+                  >
+                    {getInitials(name)}
+                  </span>
+                ))}
+              </div>
+            )}
+            <span className="text-xs text-white/85">
+              {filteredPayments.length} {filteredPayments.length === 1 ? 'pagamento registrado' : 'pagamentos registrados'}
+            </span>
+          </div>
+        </div>
+
+        <div className="scarlet-card flex flex-col justify-between rounded-[26px] p-5 lg:col-span-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="payments-month" className="text-xs font-semibold text-slate-700">Mês</Label>
               <Select value={currentMonth} disabled={filterLoading} onValueChange={(month) => handleFilterChange(month, currentYear)}>
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Selecione o mes" />
+                <SelectTrigger id="payments-month" aria-label="Selecionar mês dos pagamentos" className="h-10 w-full rounded-full border-slate-200/90 bg-[#f4f7fc] px-4">
+                  <SelectValue placeholder="Selecione o mês" />
                 </SelectTrigger>
-                <SelectContent>
-                  {months.map(month => (
+                <SelectContent className="rounded-2xl">
+                  {months.map((month) => (
                     <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="min-w-0 space-y-2">
-              <Label className="text-sm text-zinc-600">Ano</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="payments-year" className="text-xs font-semibold text-slate-700">Ano</Label>
               <Select value={currentYear} disabled={filterLoading} onValueChange={(year) => handleFilterChange(currentMonth, year)}>
-                <SelectTrigger className="w-full bg-white">
+                <SelectTrigger id="payments-year" aria-label="Selecionar ano dos pagamentos" className="h-10 w-full rounded-full border-slate-200/90 bg-[#f4f7fc] px-4">
                   <SelectValue placeholder="Selecione o ano" />
                 </SelectTrigger>
-                <SelectContent>
-                  {years.map(year => (
+                <SelectContent className="rounded-2xl">
+                  {years.map((year) => (
                     <SelectItem key={year} value={year}>{year}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="min-w-0 space-y-2 rounded-md bg-emerald-50 p-3 sm:bg-transparent sm:p-0">
-              <Label className="text-sm text-zinc-600">Total do Periodo</Label>
-              <div className="break-words text-xl font-bold text-emerald-600 sm:text-2xl">{formatCurrency(totalPayments)}</div>
-            </div>
           </div>
-          {filterLoading && (
-            <div className="mt-4 flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Atualizando dados do banco...
+          {filterLoading ? (
+            <div role="status" aria-live="polite" className="mt-3 flex items-center gap-2 rounded-full bg-blue-50 px-3.5 py-1.5 text-xs font-medium text-[#0047cc]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              Atualizando dados...
             </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-600">
+              Filtre o histórico financeiro por competência mensal.
+            </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card className="bg-white shadow-sm">
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="text-zinc-800">Pacientes</CardTitle>
-          <Button
-            onClick={() => setIsModalOpen(true)}
-            className="w-full bg-primary hover:bg-primary/90 sm:w-auto"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Adicionar Pagamento
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <div className="relative mb-6">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <Input
-              placeholder="Buscar por nome ou CPF..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              className="bg-zinc-50 pl-10 border-zinc-200 focus-visible:ring-primary"
-            />
+      {/* Main List Card */}
+      <div className="scarlet-card rounded-[26px] p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <Users className="h-4 w-4 text-slate-600" />
+            <h2 className="text-base font-semibold text-[#0b0f17]">Pagamentos de pacientes</h2>
+            <span className="rounded-full bg-[#f1f5fb] px-2.5 py-0.5 text-xs font-medium text-slate-500">
+              {filteredPayments.length}
+            </span>
           </div>
 
-          <div className={`space-y-3 md:hidden ${filterLoading ? 'opacity-55' : ''}`}>
-            {filterLoading ? (
-              <div className="rounded-lg border border-zinc-200 p-6 text-center text-sm text-zinc-500">
-                Carregando pagamentos...
-              </div>
-            ) : filteredPayments.length === 0 ? (
-              <div className="rounded-lg border border-zinc-200 p-6 text-center text-sm text-zinc-500">
-                Nenhum pagamento encontrado
-              </div>
-            ) : (
-              filteredPayments.map((payment) => (
-                <div key={payment.id} className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+              <Input
+                type="search"
+                aria-label="Buscar pagamentos por nome ou CPF"
+                placeholder="Buscar por nome ou CPF..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                className="h-10 rounded-full border-slate-200/90 bg-[#f4f7fc] pl-10 text-sm focus-visible:bg-white focus-visible:ring-[#0057ff]"
+              />
+            </div>
+            <Button
+              onClick={() => setIsModalOpen(true)}
+              className="h-10 rounded-full bg-[#0b0f17] px-5 text-sm font-medium text-white shadow-[0_6px_18px_rgba(11,15,23,0.16)] hover:bg-[#1a2234]"
+            >
+              <Plus className="mr-1.5 h-4 w-4" />
+              Adicionar Pagamento
+            </Button>
+          </div>
+        </div>
+
+        {/* Mobile Cards */}
+        <div className={`mt-5 space-y-3 md:hidden ${filterLoading ? 'opacity-55' : ''}`}>
+          {filterLoading ? (
+            <div className="rounded-2xl bg-[#f7f9fd] p-6 text-center text-sm text-slate-600">
+              Carregando pagamentos...
+            </div>
+          ) : filteredPayments.length === 0 ? (
+            <div className="rounded-2xl bg-[#f7f9fd] p-6 text-center text-sm text-slate-600">
+              Nenhum pagamento encontrado
+            </div>
+          ) : (
+            filteredPayments.map((payment) => (
+              <div key={payment.id} className="rounded-2xl bg-[#f7f9fd] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbeafe] text-xs font-semibold text-[#0057ff]">
+                      {getInitials(payment.patientName)}
+                    </div>
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-zinc-800">{payment.patientName}</p>
-                      <p className="mt-1 break-all text-xs text-zinc-500">{payment.patientCpf || 'CPF nao informado'}</p>
-                    </div>
-                    <Badge className={`${getPaymentMethodColor(payment.method)} shrink-0 border-0 font-medium`}>
-                      {getPaymentMethodLabel(payment.method)}
-                    </Badge>
-                  </div>
-                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <p className="text-xs text-zinc-500">Valor Pago</p>
-                      <p className="break-words font-semibold text-emerald-600">{formatCurrency(payment.amount)}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-zinc-500">Data</p>
-                      <p className="font-medium text-zinc-700">{formatDate(payment.date)}</p>
+                      <p className="truncate font-semibold text-[#0b0f17]">{payment.patientName}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{payment.patientCpf || 'CPF não informado'}</p>
                     </div>
                   </div>
-                  <div className="mt-4 flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEdit(payment)}
-                      className="text-zinc-600 hover:text-primary"
-                    >
-                      <Pencil className="mr-2 h-4 w-4" />
-                      Editar
+                  <Badge className={`${getPaymentMethodColor(payment.method)} shrink-0 rounded-full border-0 px-2.5 py-0.5 text-xs font-medium`}>
+                    {getPaymentMethodLabel(payment.method)}
+                  </Badge>
+                </div>
+                <div className="mt-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-base font-semibold text-[#0b0f17] tabular-nums">{formatCurrency(payment.amount)}</p>
+                    <p className="text-xs text-slate-600">{formatDate(payment.date)}</p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Button variant="outline" size="icon" aria-label={`Editar pagamento de ${payment.patientName}`} onClick={() => handleEdit(payment)} className="h-9 w-9 rounded-full border-slate-200 bg-white">
+                      <Pencil className="h-4 w-4 text-slate-600" aria-hidden="true" />
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDeleteId(payment.id)}
-                      className="text-zinc-600 hover:text-red-500"
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Excluir
+                    <Button variant="outline" size="icon" aria-label={`Excluir pagamento de ${payment.patientName}`} onClick={() => setDeleteId(payment.id)} className="h-9 w-9 rounded-full border-slate-200 bg-white hover:border-red-200 hover:text-red-600">
+                      <Trash2 className="h-4 w-4 text-slate-600" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
-              ))
-            )}
-          </div>
+              </div>
+            ))
+          )}
+        </div>
 
-          <div className={`hidden rounded-lg border border-zinc-200 md:block md:overflow-hidden ${filterLoading ? 'opacity-55' : ''}`}>
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-zinc-50 hover:bg-zinc-50">
-                  <TableHead className="font-semibold text-zinc-700">Paciente</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">CPF</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Valor Pago</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Metodo</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Data</TableHead>
-                  <TableHead className="text-right font-semibold text-zinc-700">Acoes</TableHead>
+        {/* Desktop Table */}
+        <div className={`mt-5 hidden overflow-hidden rounded-2xl border border-slate-100 md:block ${filterLoading ? 'opacity-55' : ''}`}>
+          <Table>
+            <TableHeader>
+              <TableRow className="border-slate-100 bg-[#f7f9fd] hover:bg-[#f7f9fd]">
+                <TableHead className="text-xs font-semibold text-slate-600">Paciente</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">CPF</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Valor pago</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Método</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Data</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-slate-600">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filterLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-10 text-center">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#0066ff]" />
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filterLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center">
-                      <Loader2 className="mx-auto h-5 w-5 animate-spin text-zinc-400" />
-                    </TableCell>
-                  </TableRow>
-                ) : filteredPayments.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-zinc-500">
-                      Nenhum pagamento encontrado
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredPayments.map((payment) => (
-                    <TableRow key={payment.id} className="transition-colors hover:bg-zinc-50">
-                      <TableCell className="font-medium text-zinc-800">{payment.patientName}</TableCell>
-                      <TableCell className="text-sm text-zinc-600">{payment.patientCpf || 'CPF nao informado'}</TableCell>
-                      <TableCell className="font-semibold text-emerald-600">{formatCurrency(payment.amount)}</TableCell>
-                      <TableCell>
-                        <Badge className={`${getPaymentMethodColor(payment.method)} border-0 font-medium`}>
-                          {getPaymentMethodLabel(payment.method)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-zinc-600">{formatDate(payment.date)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(payment)}
-                            className="h-8 w-8 text-zinc-500 hover:bg-primary/10 hover:text-primary"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setDeleteId(payment.id)}
-                            className="h-8 w-8 text-zinc-500 hover:bg-red-50 hover:text-red-500"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+              ) : filteredPayments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-10 text-center text-sm text-slate-600">
+                    Nenhum pagamento encontrado
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredPayments.map((payment) => (
+                  <TableRow key={payment.id} className="border-slate-100/80 transition-colors hover:bg-[#f7faff]">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#dbeafe] text-xs font-semibold text-[#0057ff]">
+                          {getInitials(payment.patientName)}
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                        <span className="font-medium text-[#0b0f17]">{payment.patientName}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-slate-500">{payment.patientCpf || 'CPF não informado'}</TableCell>
+                    <TableCell className="font-semibold text-[#0b0f17] tabular-nums">{formatCurrency(payment.amount)}</TableCell>
+                    <TableCell>
+                      <Badge className={`${getPaymentMethodColor(payment.method)} rounded-full border-0 px-3 py-1 text-xs font-medium`}>
+                        {getPaymentMethodLabel(payment.method)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-slate-500">{formatDate(payment.date)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Editar pagamento de ${payment.patientName}`}
+                          onClick={() => handleEdit(payment)}
+                          className="h-8 w-8 rounded-full text-slate-600 hover:bg-[#eef4ff] hover:text-[#0047cc]"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Excluir pagamento de ${payment.patientName}`}
+                          onClick={() => setDeleteId(payment.id)}
+                          className="h-8 w-8 rounded-full text-slate-600 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
 
       <PaymentModal
         isOpen={isModalOpen}
@@ -287,27 +326,25 @@ export function PaymentsView({ payments, onAddPayment, onEditPayment, onDeletePa
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[24px]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar exclusao</AlertDialogTitle>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir este pagamento? Esta acao nao pode ser desfeita.
+              Tem certeza que deseja excluir este pagamento? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => {
                 try {
-                  if (deleteId) {
-                    await onDeletePayment(deleteId)
-                  }
+                  if (deleteId) await onDeletePayment(deleteId)
                   setDeleteId(null)
                 } catch {
-                  // Error toast is handled by the parent action.
+                  // Error toast handled by parent
                 }
               }}
-              className="bg-red-500 hover:bg-red-600"
+              className="rounded-full bg-red-500 hover:bg-red-600"
             >
               Excluir
             </AlertDialogAction>

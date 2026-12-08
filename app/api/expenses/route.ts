@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import prisma from '@/lib/prisma'
+import { createDemoExpense, isDemoFallbackEnabled, listDemoExpenses } from '@/lib/demo-store'
 import { MAX_TRANSACTION_AMOUNT } from '@/lib/amount'
 import { createMonthDateRange, formatDateOnlyFromDate, parseDateOnlyToUtcDate } from '@/lib/date-utils'
 
@@ -14,6 +15,10 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
   const month = searchParams.get('month')
   const year = searchParams.get('year')
+
+  if (isDemoFallbackEnabled()) {
+    return NextResponse.json(listDemoExpenses(month, year))
+  }
 
   let where = {}
   if (month && year) {
@@ -50,6 +55,9 @@ export async function POST(req: Request) {
   }
 
   const { description, amount, date } = parse.data
+  if (isDemoFallbackEnabled()) {
+    return NextResponse.json(createDemoExpense({ description, amount, date }))
+  }
   const expense = await prisma.expense.create({
     data: {
       description,

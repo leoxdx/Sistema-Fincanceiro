@@ -3,15 +3,18 @@
 import { View } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { BrandLogo } from '@/components/brand-logo'
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Users,
   Receipt,
   Package,
   FileSpreadsheet,
   Menu,
   X,
-  LogOut
+  LogOut,
+  Building2,
+  ChevronRight
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -20,88 +23,181 @@ interface SidebarProps {
   isOpen: boolean
   onToggle: () => void
   onLogout: () => void
+  lowStockCount?: number
 }
 
-const navItems: { view: View; label: string; icon: React.ReactNode }[] = [
-  { view: 'dashboard', label: 'Painel', icon: <LayoutDashboard className="h-5 w-5" /> },
-  { view: 'payments', label: 'Pacientes', icon: <Users className="h-5 w-5" /> },
-  { view: 'expenses', label: 'Lançar Despesa', icon: <Receipt className="h-5 w-5" /> },
-  { view: 'inventory', label: 'Estoque', icon: <Package className="h-5 w-5" /> },
-  { view: 'reports', label: 'Exportar Relatórios', icon: <FileSpreadsheet className="h-5 w-5" /> },
+const primaryNavItems: { view: View; label: string; icon: React.ReactNode }[] = [
+  { view: 'dashboard', label: 'Visão Geral', icon: <LayoutGrid className="h-[18px] w-[18px]" /> },
+  { view: 'payments', label: 'Pacientes', icon: <Users className="h-[18px] w-[18px]" /> },
+  { view: 'expenses', label: 'Despesas', icon: <Receipt className="h-[18px] w-[18px]" /> },
+  { view: 'inventory', label: 'Estoque', icon: <Package className="h-[18px] w-[18px]" /> },
 ]
 
-export function Sidebar({ currentView, onViewChange, isOpen, onToggle, onLogout }: SidebarProps) {
+const secondaryNavItems: { view: View; label: string; icon: React.ReactNode }[] = [
+  { view: 'reports', label: 'Relatórios', icon: <FileSpreadsheet className="h-[18px] w-[18px]" /> },
+]
+
+export function Sidebar({
+  currentView,
+  onViewChange,
+  isOpen,
+  onToggle,
+  onLogout,
+  lowStockCount = 0
+}: SidebarProps) {
+  const handleSelect = (view: View) => {
+    onViewChange(view)
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      onToggle()
+    }
+  }
+
   return (
     <>
       {/* Mobile menu button */}
       <Button
         variant="ghost"
         size="icon"
-        className="fixed top-4 left-4 z-50 lg:hidden bg-white shadow-md hover:bg-zinc-100"
+        aria-label={isOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+        aria-expanded={isOpen}
+        aria-controls="app-sidebar"
+        className="apple-press fixed top-4 left-4 z-50 h-10 w-10 rounded-full border border-white/90 bg-white/90 shadow-[0_6px_20px_rgba(15,23,42,0.1)] backdrop-blur-xl hover:bg-white lg:hidden"
         onClick={onToggle}
       >
-        {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {isOpen ? <X className="h-5 w-5 text-[#0b0f17]" aria-hidden="true" /> : <Menu className="h-5 w-5 text-[#0b0f17]" aria-hidden="true" />}
       </Button>
 
-      {/* Overlay for mobile */}
+      {/* Mobile backdrop */}
       {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity"
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-sm transition-opacity lg:hidden"
           onClick={onToggle}
         />
       )}
 
-      {/* Sidebar */}
-      <aside className={cn(
-        "fixed top-0 left-0 z-40 h-screen w-64 bg-white border-r border-zinc-200 transition-transform duration-300 ease-in-out",
-        "lg:translate-x-0",
-        isOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="flex items-center gap-3 p-6 border-b border-zinc-200">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
-            </div>
-            <div>
-              <h1 className="font-bold text-lg text-zinc-800">Reference</h1>
-              <p className="text-xs text-zinc-500">Gestão de Consultório</p>
+      {/* Apple Vibrancy Sidebar */}
+      <aside
+        id="app-sidebar"
+        aria-label="Barra lateral de navegação"
+        className={cn(
+          'apple-sidebar fixed top-0 left-0 z-40 h-screen w-[256px] border-r border-slate-200/60 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'lg:translate-x-0',
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        <div className="flex h-full flex-col px-4 py-6">
+          {/* Bespoke Lumina Brand Mark */}
+          <div className="px-1.5">
+            <BrandLogo size="sm" variant="blue" wordmarkClassName="text-[#0b0f17]" />
+          </div>
+
+          {/* Clinic workspace liquid-glass pill */}
+          <div className="mt-5">
+            <div className="flex items-center justify-between rounded-2xl border border-white/90 bg-white/88 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_14px_rgba(15,23,42,0.04)] backdrop-blur-md">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#eef5ff] to-[#dbeafe] text-[#0057ff] ring-1 ring-inset ring-white">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold tracking-[-0.01em] text-[#0b0f17]">
+                    Lumina Odonto
+                  </p>
+                  <p className="flex items-center gap-1.5 truncate text-[11px] font-medium text-slate-600">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+                    Ambiente ativo
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-1">
-            {navItems.map((item) => (
-              <button
-                key={item.view}
-                onClick={() => {
-                  onViewChange(item.view)
-                  if (window.innerWidth < 1024) onToggle()
-                }}
-                className={cn(
-                  "w-full min-w-0 flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200",
-                  currentView === item.view
-                    ? "bg-primary text-white shadow-md"
-                    : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-                )}
-              >
-                {item.icon}
-                <span className="max-w-full truncate whitespace-nowrap">{item.label}</span>
-              </button>
-            ))}
+          {/* Primary Navigation */}
+          <nav aria-label="Navegação principal" className="mt-6 flex-1 space-y-1">
+            {primaryNavItems.map((item) => {
+              const active = currentView === item.view
+              const showBadge = item.view === 'inventory' && lowStockCount > 0
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => handleSelect(item.view)}
+                  className={cn(
+                    'apple-press flex w-full items-center justify-between rounded-full px-4 py-2.5 text-sm font-medium',
+                    active
+                      ? 'bg-[#0b0f17] text-white shadow-[0_8px_20px_-4px_rgba(11,15,23,0.3)]'
+                      : 'text-slate-700 hover:bg-white/85 hover:text-[#0b0f17]'
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {showBadge && (
+                    <span
+                      aria-label={`${lowStockCount} itens em alerta`}
+                      className={cn(
+                        'flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold',
+                        active
+                          ? 'bg-white/25 text-white'
+                          : 'bg-[#dbeafe] text-[#0047cc]'
+                      )}
+                    >
+                      {lowStockCount}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+
+            <div className="my-4 border-t border-slate-200/80" role="separator" />
+
+            {secondaryNavItems.map((item) => {
+              const active = currentView === item.view
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => handleSelect(item.view)}
+                  className={cn(
+                    'apple-press flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium',
+                    active
+                      ? 'bg-[#0b0f17] text-white shadow-[0_8px_20px_-4px_rgba(11,15,23,0.3)]'
+                      : 'text-slate-700 hover:bg-white/85 hover:text-[#0b0f17]'
+                  )}
+                >
+                  <span aria-hidden="true">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              )
+            })}
           </nav>
 
-          {/* Footer */}
-          <div className="p-4 border-t border-zinc-200">
+          {/* Footer user pill + logout */}
+          <div className="space-y-2 pt-4">
             <button
+              type="button"
               onClick={onLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-zinc-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200"
+              className="apple-press flex w-full items-center gap-3 rounded-full px-4 py-2 text-sm font-medium text-slate-600 hover:bg-red-50/90 hover:text-red-700"
             >
-              <LogOut className="h-5 w-5" />
-              Sair do Sistema
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sair do sistema
             </button>
+
+            <div className="flex items-center justify-between rounded-full border border-white/90 bg-white/90 py-2 pr-3 pl-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_14px_rgba(15,23,42,0.04)] backdrop-blur-md">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#dbeafe] to-[#bfdbfe] text-xs font-semibold text-[#0047cc]">
+                  AD
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#0b0f17]">Admin Demo</p>
+                  <p className="truncate text-[11px] text-slate-600">demo@demo.com</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </aside>

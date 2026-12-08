@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { Expense, Payment } from '@/lib/types'
 import { formatCurrency } from '@/lib/utils-format'
 import { getTodayDateInputValue } from '@/lib/date-utils'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
@@ -15,7 +14,7 @@ import { toast } from 'sonner'
 const months = [
   { value: '01', label: 'Janeiro' },
   { value: '02', label: 'Fevereiro' },
-  { value: '03', label: 'Marco' },
+  { value: '03', label: 'Março' },
   { value: '04', label: 'Abril' },
   { value: '05', label: 'Maio' },
   { value: '06', label: 'Junho' },
@@ -55,7 +54,7 @@ export function ReportsView() {
         ])
 
         if (!paymentsRes.ok || !expensesRes.ok) {
-          throw new Error('Falha ao carregar resumo do relatorio')
+          throw new Error('Falha ao carregar resumo do relatório')
         }
 
         const [paymentsData, expensesData] = await Promise.all([
@@ -69,20 +68,17 @@ export function ReportsView() {
         }
       } catch (error) {
         console.error(error)
-        toast.error('Erro ao carregar o resumo do relatorio.')
+        toast.error('Erro ao carregar o resumo do relatório.')
         if (isMounted) {
           setPayments([])
           setExpenses([])
         }
       } finally {
-        if (isMounted) {
-          setSummaryLoading(false)
-        }
+        if (isMounted) setSummaryLoading(false)
       }
     }
 
     loadSummary()
-
     return () => {
       isMounted = false
     }
@@ -117,22 +113,20 @@ export function ReportsView() {
   }
 
   const exportReport = async (excludeCash: boolean) => {
-    const payload = {
-      month: selectedMonth,
-      year: selectedYear,
-      excludeCash,
-      format: 'xlsx'
-    }
-
     const response = await fetch('/api/reports/export', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        month: selectedMonth,
+        year: selectedYear,
+        excludeCash,
+        format: 'xlsx'
+      })
     })
 
     if (!response.ok) {
       const errorData = await response.json()
-      throw new Error(errorData.message || 'Erro ao gerar relatorio')
+      throw new Error(errorData.message || 'Erro ao gerar relatório')
     }
 
     const disposition = response.headers.get('content-disposition')
@@ -144,10 +138,10 @@ export function ReportsView() {
     setLoadingType('full')
     try {
       await exportReport(false)
-      toast.success('Relatorio exportado com sucesso!')
+      toast.success('Relatório exportado com sucesso!')
     } catch (error) {
       console.error(error)
-      toast.error('Erro ao exportar relatorio completo.')
+      toast.error('Erro ao exportar relatório completo.')
     } finally {
       setLoadingType(null)
     }
@@ -157,210 +151,194 @@ export function ReportsView() {
     setLoadingType('no-cash')
     try {
       await exportReport(true)
-      toast.success('Relatorio exportado com sucesso!')
+      toast.success('Relatório exportado com sucesso!')
     } catch (error) {
       console.error(error)
-      toast.error('Erro ao exportar relatorio sem dinheiro.')
+      toast.error('Erro ao exportar relatório sem dinheiro.')
     } finally {
       setLoadingType(null)
     }
   }
 
-  const monthName = months.find(m => m.value === selectedMonth)?.label
+  const monthName = months.find((m) => m.value === selectedMonth)?.label
 
   return (
-    <div className="space-y-6">
-      <Card className="bg-white shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-zinc-800">Fechamento Mensal</CardTitle>
-          <CardDescription>
-            Selecione o periodo para exportar o relatorio financeiro
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="min-w-0 space-y-2">
-              <Label className="text-sm text-zinc-600">Mes</Label>
+    <div className="space-y-5">
+      {/* Period Selector Card */}
+      <div className="scarlet-card rounded-[26px] p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-[#0b0f17]">Fechamento mensal</h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              Selecione a competência para conferir o resumo e baixar a planilha Excel.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:w-80">
+            <div className="space-y-1.5">
+              <Label htmlFor="report-month" className="text-xs font-semibold text-slate-700">Mês</Label>
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecione o mes" />
+                <SelectTrigger id="report-month" aria-label="Selecionar mês do relatório" className="h-10 w-full rounded-full border-slate-200/90 bg-[#f4f7fc] px-4">
+                  <SelectValue placeholder="Mês" />
                 </SelectTrigger>
-                <SelectContent>
-                  {months.map(month => (
-                    <SelectItem key={month.value} value={month.value}>
-                      {month.label}
-                    </SelectItem>
+                <SelectContent className="rounded-2xl">
+                  {months.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="min-w-0 space-y-2">
-              <Label className="text-sm text-zinc-600">Ano</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="report-year" className="text-xs font-semibold text-slate-700">Ano</Label>
               <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecione o ano" />
+                <SelectTrigger id="report-year" aria-label="Selecionar ano do relatório" className="h-10 w-full rounded-full border-slate-200/90 bg-[#f4f7fc] px-4">
+                  <SelectValue placeholder="Ano" />
                 </SelectTrigger>
-                <SelectContent>
-                  {years.map(year => (
-                    <SelectItem key={year} value={year}>
-                      {year}
-                    </SelectItem>
+                <SelectContent className="rounded-2xl">
+                  {years.map((year) => (
+                    <SelectItem key={year} value={year}>{year}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card className="bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-zinc-800">Resumo Total de {monthName}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <SummaryMetric
-                icon={<Banknote className="h-5 w-5 text-emerald-600" />}
-                label="Faturamento"
-                value={summary.totalRevenue}
-                colorClass="text-emerald-600"
-                loading={summaryLoading}
-              />
-              <SummaryMetric
-                icon={<TrendingDown className="h-5 w-5 text-red-500" />}
-                label="Despesa"
-                value={summary.totalExpenses}
-                colorClass="text-red-500"
-                loading={summaryLoading}
-              />
-              <SummaryMetric
-                icon={<DollarSign className="h-5 w-5 text-zinc-700" />}
-                label="Lucro"
-                value={summary.totalProfit}
-                colorClass={summary.totalProfit >= 0 ? 'text-emerald-600' : 'text-red-500'}
-                loading={summaryLoading}
-              />
-            </div>
-            <p className="mt-4 text-xs text-zinc-400">
-              {payments.length} pagamentos e {expenses.length} despesas
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-zinc-800">Resumo Sem Dinheiro</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <SummaryMetric
-                icon={<CreditCard className="h-5 w-5 text-blue-600" />}
-                label="Faturamento"
-                value={summary.noCashRevenue}
-                colorClass="text-blue-600"
-                loading={summaryLoading}
-              />
-              <SummaryMetric
-                icon={<TrendingDown className="h-5 w-5 text-red-500" />}
-                label="Despesa"
-                value={summary.totalExpenses}
-                colorClass="text-red-500"
-                loading={summaryLoading}
-              />
-              <SummaryMetric
-                icon={<DollarSign className="h-5 w-5 text-zinc-700" />}
-                label="Lucro"
-                value={summary.noCashProfit}
-                colorClass={summary.noCashProfit >= 0 ? 'text-emerald-600' : 'text-red-500'}
-                loading={summaryLoading}
-              />
-            </div>
-            <p className="mt-4 text-xs text-zinc-400">
-              Pix, cartao, boleto e outros metodos bancarios
-            </p>
-          </CardContent>
-        </Card>
+        </div>
       </div>
 
+      {/* Summary Bento Pair */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="scarlet-card rounded-[26px] p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-[#0b0f17]">Resumo Total de {monthName}</h3>
+            <span className="rounded-full bg-[#eef4ff] px-3 py-1 text-xs font-medium text-[#0057ff]">
+              {payments.length} pag. · {expenses.length} desp.
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <SummaryMetric
+              icon={<Banknote className="h-4 w-4 text-[#0057ff]" />}
+              label="Faturamento"
+              value={summary.totalRevenue}
+              colorClass="text-[#0b0f17]"
+              loading={summaryLoading}
+            />
+            <SummaryMetric
+              icon={<TrendingDown className="h-4 w-4 text-rose-500" />}
+              label="Despesas"
+              value={summary.totalExpenses}
+              colorClass="text-rose-500"
+              loading={summaryLoading}
+            />
+            <SummaryMetric
+              icon={<DollarSign className="h-4 w-4 text-emerald-600" />}
+              label="Lucro"
+              value={summary.totalProfit}
+              colorClass={summary.totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}
+              loading={summaryLoading}
+            />
+          </div>
+        </div>
+
+        <div className="scarlet-glass-panel rounded-[26px] p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-[#0b0f17]">Resumo Sem Dinheiro</h3>
+            <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-slate-600">
+              Pix · Cartão · Boleto
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <SummaryMetric
+              icon={<CreditCard className="h-4 w-4 text-[#0057ff]" />}
+              label="Faturamento"
+              value={summary.noCashRevenue}
+              colorClass="text-[#0b0f17]"
+              loading={summaryLoading}
+              whiteBg
+            />
+            <SummaryMetric
+              icon={<TrendingDown className="h-4 w-4 text-rose-500" />}
+              label="Despesas"
+              value={summary.totalExpenses}
+              colorClass="text-rose-500"
+              loading={summaryLoading}
+              whiteBg
+            />
+            <SummaryMetric
+              icon={<DollarSign className="h-4 w-4 text-emerald-600" />}
+              label="Lucro"
+              value={summary.noCashProfit}
+              colorClass={summary.noCashProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}
+              loading={summaryLoading}
+              whiteBg
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Export Action Cards (clean semantic structure, no nested interactive elements) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card
-          className="cursor-pointer border-2 border-transparent bg-white shadow-sm transition-all hover:border-emerald-200 hover:shadow-md"
-          onClick={loadingType ? undefined : handleExportFull}
-        >
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex flex-col items-center space-y-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 transition-colors group-hover:bg-emerald-200">
-                <FileSpreadsheet className="h-8 w-8 text-emerald-600" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-semibold text-zinc-800">Exportar Relatorio Completo</h3>
-                <p className="mt-1 text-sm text-zinc-500">
-                  Gera o arquivo do mes com faturamento, despesas e resumo de lucro
-                </p>
-              </div>
+        <section className="scarlet-card apple-hover rounded-[26px] p-6">
+          <div className="flex items-start gap-4">
+            <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#eef4ff] text-[#0047cc]">
+              <FileSpreadsheet className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-[#0b0f17]">Exportar Relatório Completo</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Planilha `.xlsx` com abas de faturamento, despesas e resumo de lucro do mês.
+              </p>
               <Button
-                className="w-full bg-emerald-600 hover:bg-emerald-700"
+                type="button"
+                className="apple-press mt-4 h-10 w-full rounded-full bg-[#0b0f17] text-sm font-medium text-white hover:bg-[#1a2234]"
                 disabled={loadingType !== null}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  handleExportFull()
-                }}
+                onClick={handleExportFull}
               >
                 {loadingType === 'full' ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                     Gerando...
                   </>
                 ) : (
                   <>
-                    <Download className="mr-2 h-4 w-4" />
-                    Baixar XLSX
+                    <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Baixar XLSX Completo
                   </>
                 )}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card
-          className="cursor-pointer border-2 border-transparent bg-white shadow-sm transition-all hover:border-blue-200 hover:shadow-md"
-          onClick={loadingType ? undefined : handleExportNoCash}
-        >
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex flex-col items-center space-y-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 transition-colors group-hover:bg-blue-200">
-                <CreditCard className="h-8 w-8 text-blue-600" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-semibold text-zinc-800">Exportar Total Sem Dinheiro</h3>
-                <p className="mt-1 text-sm text-zinc-500">
-                  Gera o arquivo do mes sem pagamentos em especie, com despesas e resumo
-                </p>
-              </div>
+        <section className="scarlet-card apple-hover rounded-[26px] p-6">
+          <div className="flex items-start gap-4">
+            <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#dbeafe] text-[#0047cc]">
+              <CreditCard className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-[#0b0f17]">Exportar Sem Dinheiro</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Planilha `.xlsx` apenas com recebimentos bancários (Pix, cartão e boleto), despesas e resumo.
+              </p>
               <Button
-                className="w-full bg-blue-600 hover:bg-blue-700"
+                type="button"
+                className="apple-press mt-4 h-10 w-full rounded-full bg-[#004ecc] text-sm font-medium text-white shadow-[0_6px_18px_rgba(0,78,204,0.28)] hover:bg-[#003ea6]"
                 disabled={loadingType !== null}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  handleExportNoCash()
-                }}
+                onClick={handleExportNoCash}
               >
                 {loadingType === 'no-cash' ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                     Gerando...
                   </>
                 ) : (
                   <>
-                    <Download className="mr-2 h-4 w-4" />
-                    Baixar XLSX
+                    <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Baixar XLSX Sem Dinheiro
                   </>
                 )}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </div>
   )
@@ -371,22 +349,24 @@ function SummaryMetric({
   label,
   value,
   colorClass,
-  loading
+  loading,
+  whiteBg = false
 }: {
   icon: ReactNode
   label: string
   value: number
   colorClass: string
   loading: boolean
+  whiteBg?: boolean
 }) {
   return (
-    <div className="rounded-md border border-zinc-100 bg-zinc-50 p-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-zinc-500">
+    <div className={`rounded-2xl p-4 ${whiteBg ? 'bg-white shadow-sm' : 'bg-[#f7f9fd]'}`}>
+      <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
         {icon}
         {label}
       </div>
-      <div className={`mt-2 break-words text-xl font-bold ${colorClass}`}>
-        {loading ? <Loader2 className="h-5 w-5 animate-spin text-zinc-400" /> : formatCurrency(value)}
+      <div className={`mt-2 break-words text-lg font-semibold tabular-nums ${colorClass}`}>
+        {loading ? <Loader2 className="h-4 w-4 animate-spin text-slate-600" /> : formatCurrency(value)}
       </div>
     </div>
   )

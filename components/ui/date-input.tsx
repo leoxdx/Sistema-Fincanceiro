@@ -15,52 +15,42 @@ export function DateInput({ className, value, disabled, ...props }: DateInputPro
 
   const openPicker = () => {
     if (disabled) return
-
     const input = inputRef.current
     input?.focus()
-
     try {
       if (input?.showPicker) {
         input.showPicker()
         return
       }
     } catch {
-      // Some mobile browsers open the native picker on focus and reject showPicker.
+      // Alguns navegadores mobile abrem o picker apenas no focus/click.
     }
-
     input?.click()
   }
 
   return (
     <div
-      role="button"
-      tabIndex={disabled ? -1 : 0}
       onClick={openPicker}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          openPicker()
-        }
-      }}
       className={cn(
-        'relative flex h-10 w-full min-w-0 cursor-pointer items-center rounded-md border border-input bg-zinc-50 px-3 text-base shadow-xs transition-[color,box-shadow] md:h-9 md:text-sm',
-        'focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
+        'relative flex h-10 w-full min-w-0 cursor-pointer items-center rounded-2xl border border-slate-200/90 bg-[#f4f7fc] px-3.5 text-sm shadow-[inset_0_1px_2px_rgba(15,23,42,0.03)] transition-[color,box-shadow,background-color]',
+        'focus-within:border-[#0057ff] focus-within:bg-white focus-within:ring-[3px] focus-within:ring-[#0057ff]/20',
         disabled && 'pointer-events-none cursor-not-allowed opacity-50',
         className,
       )}
     >
-      <span className={cn('min-w-0 flex-1 truncate', value ? 'text-zinc-900' : 'text-muted-foreground')}>
+      <span
+        aria-hidden="true"
+        className={cn('min-w-0 flex-1 truncate', value ? 'text-[#0b0f17]' : 'text-slate-500')}
+      >
         {value ? formatDate(value) : 'dd/mm/aaaa'}
       </span>
-      <CalendarDays className="ml-3 h-4 w-4 shrink-0 text-zinc-400" />
+      <CalendarDays className="ml-3 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
       <input
         ref={inputRef}
         type="date"
         value={value}
         disabled={disabled}
-        tabIndex={-1}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 h-px w-px -translate-y-1/2 opacity-0"
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         {...props}
       />
     </div>

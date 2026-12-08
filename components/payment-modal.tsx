@@ -5,7 +5,7 @@ import { PaymentMethod, Payment, Patient } from '@/lib/types'
 import { getTodayDateInputValue } from '@/lib/date-utils'
 import { parseCurrencyAmount, validateTransactionAmount } from '@/lib/amount'
 import { formatCPF, validateCPF } from '@/lib/utils-format'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -147,38 +147,54 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-zinc-800">
+          <DialogTitle className="text-[#0b0f17]">
             {initialData ? 'Editar Pagamento' : 'Adicionar Pagamento'}
           </DialogTitle>
+          <DialogDescription className="text-slate-600">
+            {initialData
+              ? 'Atualize os dados do recebimento deste paciente.'
+              : 'Registre um novo pagamento de paciente no caixa da clínica.'}
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name" className="text-zinc-700">Nome Completo</Label>
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-4" noValidate>
+          <div className="space-y-1.5">
+            <Label htmlFor="name" className="text-xs font-semibold text-slate-700">Nome Completo</Label>
             <div className="relative">
               <Input
                 id="name"
                 placeholder="Nome do paciente"
                 value={name}
                 autoComplete="off"
+                role="combobox"
+                aria-expanded={showSuggestions}
+                aria-autocomplete="list"
+                aria-controls="patient-suggestions-list"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'payment-name-error' : undefined}
                 onChange={(e) => handleNameChange(e.target.value)}
                 onFocus={() => setShowSuggestions(suggestions.length > 0)}
                 onBlur={() => setShowSuggestions(false)}
-                className={errors.name ? 'border-red-500' : ''}
+                className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.name ? 'border-red-500' : ''}`}
               />
               {showSuggestions && (
-                <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-md border border-zinc-200 bg-white py-1 shadow-md">
+                <ul
+                  id="patient-suggestions-list"
+                  role="listbox"
+                  aria-label="Pacientes sugeridos"
+                  className="absolute z-50 mt-1.5 max-h-52 w-full overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/98 p-1 shadow-xl backdrop-blur-xl"
+                >
                   {suggestions.map((patient) => (
-                    <li key={patient.id}>
+                    <li key={patient.id} role="option" aria-selected={false}>
                       <button
                         type="button"
-                        className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-zinc-100"
+                        className="flex w-full flex-col items-start rounded-xl px-3 py-2 text-left hover:bg-[#eef4ff]"
                         onMouseDown={(e) => {
                           e.preventDefault()
                           handleSelectPatient(patient)
                         }}
                       >
-                        <span className="text-sm text-zinc-800">{patient.name}</span>
-                        <span className="text-xs text-zinc-500">
+                        <span className="text-sm font-medium text-[#0b0f17]">{patient.name}</span>
+                        <span className="text-xs text-slate-600">
                           {patient.cpf ? formatCPF(patient.cpf) : 'Sem CPF cadastrado'}
                         </span>
                       </button>
@@ -187,23 +203,25 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
                 </ul>
               )}
             </div>
-            {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+            {errors.name && <p id="payment-name-error" role="alert" className="text-xs font-medium text-red-600">{errors.name}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="cpf" className="text-zinc-700">CPF</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="cpf" className="text-xs font-semibold text-slate-700">CPF</Label>
             <Input
               id="cpf"
               placeholder="Opcional"
               value={cpf}
               onChange={(e) => handleCpfChange(e.target.value)}
-              className={errors.cpf ? 'border-red-500' : ''}
+              aria-invalid={Boolean(errors.cpf)}
+              aria-describedby={errors.cpf ? 'payment-cpf-error' : undefined}
+              className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.cpf ? 'border-red-500' : ''}`}
             />
-            {errors.cpf && <p className="text-sm text-red-500">{errors.cpf}</p>}
+            {errors.cpf && <p id="payment-cpf-error" role="alert" className="text-xs font-medium text-red-600">{errors.cpf}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="amount" className="text-zinc-700">Valor (R$)</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="amount" className="text-xs font-semibold text-slate-700">Valor (R$)</Label>
             <Input
               id="amount"
               type="text"
@@ -211,18 +229,20 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
               placeholder="0,00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={errors.amount ? 'border-red-500' : ''}
+              aria-invalid={Boolean(errors.amount)}
+              aria-describedby={errors.amount ? 'payment-amount-error' : undefined}
+              className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.amount ? 'border-red-500' : ''}`}
             />
-            {errors.amount && <p className="text-sm text-red-500">{errors.amount}</p>}
+            {errors.amount && <p id="payment-amount-error" role="alert" className="text-xs font-medium text-red-600">{errors.amount}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="method" className="text-zinc-700">Método de Pagamento</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="method" className="text-xs font-semibold text-slate-700">Método de Pagamento</Label>
             <Select value={method} onValueChange={(value: PaymentMethod) => setMethod(value)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="method" aria-label="Selecionar método de pagamento" className="h-10 w-full rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5">
                 <SelectValue placeholder="Selecione o método" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="rounded-2xl">
                 <SelectItem value="pix">Pix</SelectItem>
                 <SelectItem value="credit">Cartão de Crédito</SelectItem>
                 <SelectItem value="debit">Cartão de Débito</SelectItem>
@@ -232,22 +252,24 @@ export function PaymentModal({ isOpen, onClose, onSave, initialData }: PaymentMo
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="date" className="text-zinc-700">Data do Pagamento</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="date" className="text-xs font-semibold text-slate-700">Data do Pagamento</Label>
             <DateInput
               id="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              aria-invalid={Boolean(errors.date)}
+              aria-describedby={errors.date ? 'payment-date-error' : undefined}
               className={errors.date ? 'border-red-500' : ''}
             />
-            {errors.date && <p className="text-sm text-red-500">{errors.date}</p>}
+            {errors.date && <p id="payment-date-error" role="alert" className="text-xs font-medium text-red-600">{errors.date}</p>}
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="apple-press rounded-full">
               Cancelar
             </Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={loading}>
+            <Button type="submit" className="apple-press rounded-full bg-[#0b0f17] text-white hover:bg-[#1a2234]" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

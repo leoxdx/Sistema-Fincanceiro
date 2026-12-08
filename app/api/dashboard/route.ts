@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { getDemoDashboardData, isDemoFallbackEnabled } from '@/lib/demo-store'
 import { createDateOnlyRange, formatDateOnlyFromDate, getTodayDateInputValue } from '@/lib/date-utils'
 
 const monthNames = [
@@ -47,10 +48,15 @@ export async function GET(req: Request) {
     }
   }
 
-  const [payments, expenses] = await Promise.all([
-    prisma.payment.findMany({ where: dateFilter }),
-    prisma.expense.findMany({ where: dateFilter })
-  ])
+  const [payments, expenses] = isDemoFallbackEnabled()
+    ? (() => {
+        const demo = getDemoDashboardData(start, end)
+        return [demo.payments, demo.expenses] as const
+      })()
+    : await Promise.all([
+        prisma.payment.findMany({ where: dateFilter }),
+        prisma.expense.findMany({ where: dateFilter })
+      ])
 
   const totalRevenue = payments.reduce((sum, payment) => sum + payment.amount, 0)
   const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0)

@@ -1,6 +1,6 @@
-# 💰 Sistema Financeiro
+# ✨ Lumina — Gestão Financeira Odontológica
 
-> Aplicação web full stack para controle de receitas e despesas, com dashboard, gráficos, filtros, listagem de transações e exportação para Excel.
+> Aplicação web full stack para gestão financeira e controle de estoque de consultório odontológico, com dashboard, gráficos, pacientes, pagamentos, despesas, materiais e exportação para Excel.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -13,9 +13,9 @@
 
 ## 🔗 Demo
 
-**Acesse a demonstração:** _[https://sistema-fincanceiro.vercel.app/]_
+**Acesse a demonstração:** [https://sistema-fincanceiro.vercel.app/](https://sistema-fincanceiro.vercel.app/)
 
-**Credenciais de demonstração:**
+Você pode clicar diretamente no botão **"Entrar como Demo"** na tela de login ou usar as credenciais abaixo:
 
 ```
 E-mail: demo@demo.com
@@ -28,14 +28,13 @@ Senha:  demo123
 
 ## ✨ Funcionalidades
 
-- 📊 **Dashboard** com visão geral de receitas, despesas e saldo
-- 📈 **Gráficos** interativos (Recharts) para acompanhar a evolução financeira
-- 💸 **Cadastro de transações** (receitas e despesas) com categorias
-- 🔎 **Filtros** por período, tipo e categoria
-- 📋 **Listagem** de transações com ordenação
-- 📤 **Exportação para Excel** (ExcelJS)
-- 🔐 **Acesso protegido** por autenticação
-- 🌙 **Tema claro/escuro** (next-themes)
+- 📊 **Dashboard** com visão geral de receitas, despesas e lucro líquido por período
+- 📈 **Gráficos** interativos (Recharts) para acompanhar o fluxo de caixa mensal
+- 🧑‍⚕️ **Pacientes e pagamentos** com registro por forma de pagamento (Pix, crédito, débito, boleto e dinheiro)
+- 💸 **Controle de despesas** com filtros por mês e ano
+- 📦 **Controle de estoque de materiais** com alertas de estoque baixo/esgotado, categorias e movimentações de entrada e saída
+- 📤 **Exportação para Excel** (ExcelJS) com fechamento mensal completo ou sem dinheiro
+- 🔐 **Acesso protegido** por autenticação (com botão de acesso rápido para demonstração)
 - 📱 **Layout responsivo** com TailwindCSS e componentes acessíveis (shadcn/ui + Radix)
 
 ---
@@ -80,9 +79,10 @@ pnpm install
 cp .env.example .env
 # edite o .env com seus valores (veja a seção abaixo)
 
-# 4. Gere o Prisma Client e sincronize o banco
+# 4. Gere o Prisma Client, sincronize o banco e popule com dados de demonstração
 pnpm prisma:generate
 pnpm db:push
+pnpm db:seed
 
 # 5. Rode o projeto em modo de desenvolvimento
 pnpm dev
@@ -122,6 +122,7 @@ ADMIN_PASSWORD=SuaSenhaSecreta
 | `pnpm lint`            | Roda o ESLint                              |
 | `pnpm prisma:generate` | Gera o Prisma Client                       |
 | `pnpm db:push`         | Sincroniza o schema do Prisma com o banco  |
+| `pnpm db:seed`         | Popula o banco com dados fictícios de demo |
 
 ---
 
@@ -143,8 +144,8 @@ Sistema-Fincanceiro/
 
 ## 🗺️ Roadmap
 
-- [ ] Instância de demonstração pública com dados fictícios
-- [ ] Script de seed para popular o banco
+- [x] Instância de demonstração pública com dados fictícios
+- [x] Script de seed para popular o banco
 - [ ] Testes automatizados
 - [ ] Cadastro de múltiplos usuários (multiusuário)
 - [ ] Categorias personalizáveis

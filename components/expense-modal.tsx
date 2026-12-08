@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Expense } from '@/lib/types'
 import { getTodayDateInputValue } from '@/lib/date-utils'
 import { parseCurrencyAmount, validateTransactionAmount } from '@/lib/amount'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -77,53 +77,64 @@ export function ExpenseModal({ isOpen, onClose, onSave, initialData }: ExpenseMo
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-zinc-800">
+          <DialogTitle className="text-[#0b0f17]">
             {initialData ? 'Editar Despesa' : 'Adicionar Despesa'}
           </DialogTitle>
+          <DialogDescription className="text-slate-600">
+            {initialData
+              ? 'Altere a descrição, o valor ou a data desta despesa.'
+              : 'Informe os dados da nova despesa do consultório.'}
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="description" className="text-zinc-700">Descrição</Label>
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-4" noValidate>
+          <div className="space-y-1.5">
+            <Label htmlFor="modal-expense-description" className="text-xs font-semibold text-slate-700">Descrição</Label>
             <Input
-              id="description"
+              id="modal-expense-description"
               placeholder="Ex: Boleto Dental, Conta de Luz..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className={errors.description ? 'border-red-500' : ''}
+              aria-invalid={Boolean(errors.description)}
+              aria-describedby={errors.description ? 'modal-expense-desc-error' : undefined}
+              className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.description ? 'border-red-500' : ''}`}
             />
-            {errors.description && <p className="text-sm text-red-500">{errors.description}</p>}
+            {errors.description && <p id="modal-expense-desc-error" role="alert" className="text-xs font-medium text-red-600">{errors.description}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="amount" className="text-zinc-700">Valor (R$)</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="modal-expense-amount" className="text-xs font-semibold text-slate-700">Valor (R$)</Label>
             <Input
-              id="amount"
+              id="modal-expense-amount"
               type="text"
               inputMode="decimal"
               placeholder="0,00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={errors.amount ? 'border-red-500' : ''}
+              aria-invalid={Boolean(errors.amount)}
+              aria-describedby={errors.amount ? 'modal-expense-amount-error' : undefined}
+              className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.amount ? 'border-red-500' : ''}`}
             />
-            {errors.amount && <p className="text-sm text-red-500">{errors.amount}</p>}
+            {errors.amount && <p id="modal-expense-amount-error" role="alert" className="text-xs font-medium text-red-600">{errors.amount}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="date" className="text-zinc-700">Data</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="modal-expense-date" className="text-xs font-semibold text-slate-700">Data</Label>
             <DateInput
-              id="date"
+              id="modal-expense-date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              aria-invalid={Boolean(errors.date)}
+              aria-describedby={errors.date ? 'modal-expense-date-error' : undefined}
               className={errors.date ? 'border-red-500' : ''}
             />
-            {errors.date && <p className="text-sm text-red-500">{errors.date}</p>}
+            {errors.date && <p id="modal-expense-date-error" role="alert" className="text-xs font-medium text-red-600">{errors.date}</p>}
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="apple-press rounded-full">
               Cancelar
             </Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={loading}>
+            <Button type="submit" className="apple-press rounded-full bg-[#0b0f17] text-white hover:bg-[#1a2234]" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

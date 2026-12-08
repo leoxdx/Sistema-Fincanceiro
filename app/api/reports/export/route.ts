@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import ExcelJS from 'exceljs'
 import prisma from '@/lib/prisma'
+import { getDemoReportRecords, isDemoFallbackEnabled } from '@/lib/demo-store'
 import { createMonthDateRange, formatDateOnlyFromDate } from '@/lib/date-utils'
 import { getVisiblePatientCpf } from '@/lib/patient-cpf'
 
@@ -46,27 +47,30 @@ export async function POST(req: Request) {
   const { month, year, excludeCash = false, format = 'xlsx' } = parse.data
   const { start: startDate, end: endDate } = createMonthDateRange(year, month)
 
-  const payments = await prisma.payment.findMany({
-    where: {
-      date: {
-        gte: startDate,
-        lt: endDate
-      },
-      ...(excludeCash ? { method: { not: 'cash' } } : {})
-    },
-    include: { patient: true },
-    orderBy: { date: 'asc' }
-  })
-
-  const expenses = await prisma.expense.findMany({
-    where: {
-      date: {
-        gte: startDate,
-        lt: endDate
+  const { payments, expenses } = isDemoFallbackEnabled()
+    ? getDemoReportRecords(year, month, excludeCash)
+    : {
+        payments: await prisma.payment.findMany({
+          where: {
+            date: {
+              gte: startDate,
+              lt: endDate
+            },
+            ...(excludeCash ? { method: { not: 'cash' } } : {})
+          },
+          include: { patient: true },
+          orderBy: { date: 'asc' }
+        }),
+        expenses: await prisma.expense.findMany({
+          where: {
+            date: {
+              gte: startDate,
+              lt: endDate
+            }
+          },
+          orderBy: { date: 'asc' }
+        })
       }
-    },
-    orderBy: { date: 'asc' }
-  })
 
   const totalRevenue = payments.reduce((sum, payment) => sum + payment.amount, 0)
   const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0)

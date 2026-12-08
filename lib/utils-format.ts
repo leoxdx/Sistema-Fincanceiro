@@ -41,11 +41,11 @@ export function getPaymentMethodLabel(method: string): string {
 
 export function getPaymentMethodColor(method: string): string {
   const colors: Record<string, string> = {
-    pix: 'bg-emerald-100 text-emerald-700',
-    credit: 'bg-blue-100 text-blue-700',
-    debit: 'bg-purple-100 text-purple-700',
-    boleto: 'bg-amber-100 text-amber-700',
-    cash: 'bg-zinc-100 text-zinc-700'
+    pix: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70',
+    credit: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200/70',
+    debit: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200/70',
+    boleto: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/70',
+    cash: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80'
   }
-  return colors[method] || 'bg-zinc-100 text-zinc-700'
+  return colors[method] || 'bg-slate-100 text-slate-700'
 }

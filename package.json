@@ -1,5 +1,5 @@
 {
-  "name": "my-project",
+  "name": "lumina-financeiro",
   "version": "0.1.0",
   "private": true,
 "scripts": {
@@ -10,7 +10,8 @@
     "postinstall": "prisma generate",
     "prisma": "npx prisma",
     "prisma:generate": "npx prisma generate",
-    "db:push": "npx prisma db push"
+    "db:push": "npx prisma db push",
+    "db:seed": "node seed.mjs"
   },
   "dependencies": {
     "@prisma/client": "^4.16.2",

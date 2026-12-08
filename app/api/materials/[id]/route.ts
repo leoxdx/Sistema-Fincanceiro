@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { Prisma } from '@/lib/generated/prisma'
 import prisma from '@/lib/prisma'
+import { deleteDemoMaterial, isDemoFallbackEnabled, updateDemoMaterial } from '@/lib/demo-store'
 import { MAX_STOCK_QUANTITY } from '@/lib/amount'
 import { serializeMaterial } from '@/lib/materials'
 
@@ -30,6 +31,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   const data = parse.data
+
+  if (isDemoFallbackEnabled()) {
+    const updated = updateDemoMaterial(materialId, {
+      name: data.name,
+      category: data.category || 'Geral',
+      unit: data.unit || 'Unidade',
+      quantity: data.quantity,
+      minQuantity: data.minQuantity,
+      unitCost: data.unitCost,
+      supplier: data.supplier,
+      notes: data.notes
+    })
+    if (!updated) {
+      return NextResponse.json({ message: 'Material não encontrado' }, { status: 404 })
+    }
+    return NextResponse.json(updated)
+  }
 
   try {
     const material = await prisma.material.update({
@@ -60,6 +78,14 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const materialId = Number(id)
   if (Number.isNaN(materialId)) {
     return NextResponse.json({ message: 'ID inválido' }, { status: 400 })
+  }
+
+  if (isDemoFallbackEnabled()) {
+    const deleted = deleteDemoMaterial(materialId)
+    if (!deleted) {
+      return NextResponse.json({ message: 'Material não encontrado' }, { status: 404 })
+    }
+    return NextResponse.json({ success: true })
   }
 
   try {

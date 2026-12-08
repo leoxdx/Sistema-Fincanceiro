@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { View, Payment, Expense, Material, MovementType } from '@/lib/types'
+import { getMaterialStatus } from '@/lib/materials'
 import { Sidebar } from './sidebar'
 import { DashboardView } from './dashboard-view'
 import { PaymentsView } from './payments-view'
@@ -27,20 +28,23 @@ export function Dashboard({ onLogout }: DashboardProps) {
   const [currentMonth, setCurrentMonth] = useState(String(new Date().getMonth() + 1).padStart(2, '0'))
   const [currentYear, setCurrentYear] = useState(String(new Date().getFullYear()))
 
+  const lowStockCount = useMemo(
+    () => materials.filter((material) => getMaterialStatus(material) !== 'ok').length,
+    [materials]
+  )
+
   const withProcessing = async (message: string, action: () => Promise<void> | void) => {
     setProcessingMessage(message)
     try {
       await Promise.all([
         Promise.resolve(action()),
-        new Promise((resolve) => setTimeout(resolve, 450))
+        new Promise((resolve) => setTimeout(resolve, 400))
       ])
     } finally {
       setProcessingMessage(null)
     }
   }
 
-  // Rebusca silenciosa dos dados do mês/ano selecionado (sem overlay de loading).
-  // Usada para manter as telas em sincronia quando outra pessoa lança algo.
   const refreshData = useCallback(async () => {
     try {
       const [paymentsRes, expensesRes, materialsRes] = await Promise.all([
@@ -49,17 +53,19 @@ export function Dashboard({ onLogout }: DashboardProps) {
         fetch('/api/materials')
       ])
 
-      if (!paymentsRes.ok || !expensesRes.ok || !materialsRes.ok) return
+      if (paymentsRes.ok && expensesRes.ok) {
+        const [paymentsData, expensesData] = await Promise.all([
+          paymentsRes.json(),
+          expensesRes.json()
+        ])
+        setPayments(paymentsData)
+        setExpenses(expensesData)
+      }
 
-      const [paymentsData, expensesData, materialsData] = await Promise.all([
-        paymentsRes.json(),
-        expensesRes.json(),
-        materialsRes.json()
-      ])
-
-      setPayments(paymentsData)
-      setExpenses(expensesData)
-      setMaterials(materialsData)
+      if (materialsRes.ok) {
+        const materialsData = await materialsRes.json()
+        setMaterials(materialsData)
+      }
     } catch (error) {
       console.error(error)
     }
@@ -77,19 +83,26 @@ export function Dashboard({ onLogout }: DashboardProps) {
           fetch('/api/materials')
         ])
 
-        if (!paymentsRes.ok || !expensesRes.ok || !materialsRes.ok) {
+        if (!paymentsRes.ok || !expensesRes.ok) {
           throw new Error('Falha ao carregar dados do backend')
         }
 
-        const [paymentsData, expensesData, materialsData] = await Promise.all([
+        const [paymentsData, expensesData] = await Promise.all([
           paymentsRes.json(),
-          expensesRes.json(),
-          materialsRes.json()
+          expensesRes.json()
         ])
 
         setPayments(paymentsData)
         setExpenses(expensesData)
-        setMaterials(materialsData)
+
+        if (materialsRes.ok) {
+          const materialsData = await materialsRes.json()
+          setMaterials(materialsData)
+        } else {
+          console.warn('Aba de estoque indisponível no momento (status ' + materialsRes.status + ')')
+          setMaterials([])
+        }
+
         setCurrentMonth(month)
         setCurrentYear(year)
       } catch (error) {
@@ -103,9 +116,6 @@ export function Dashboard({ onLogout }: DashboardProps) {
     loadInitialData()
   }, [])
 
-  // Mantém os dados atualizados sem precisar dar F5:
-  // - quando a pessoa volta para a aba/janela
-  // - em background a cada 30s (só com a aba visível, para não gastar à toa)
   useEffect(() => {
     const refreshIfVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -379,56 +389,60 @@ export function Dashboard({ onLogout }: DashboardProps) {
     })
   }
 
-  const handleQuickAction = (action: 'payment' | 'expense') => {
-    if (action === 'payment') {
-      setCurrentView('payments')
-    } else {
-      setCurrentView('expenses')
-    }
-  }
-
-  const handleLogout = () => {
-    onLogout()
+  const handleQuickAction = (action: 'payment' | 'expense' | 'inventory' | 'reports') => {
+    if (action === 'payment') setCurrentView('payments')
+    else if (action === 'expense') setCurrentView('expenses')
+    else if (action === 'inventory') setCurrentView('inventory')
+    else setCurrentView('reports')
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
+    <div className="scarlet-canvas min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-[#0b0f17] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Pular para o conteúdo principal
+      </a>
       <ProcessingOverlay message={processingMessage} />
       <Sidebar
         currentView={currentView}
         onViewChange={setCurrentView}
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
-        onLogout={handleLogout}
+        onLogout={onLogout}
+        lowStockCount={lowStockCount}
       />
-      
-      <main className="lg:ml-64 min-h-screen">
-        <div className="p-4 lg:p-8 pt-16 lg:pt-8">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-zinc-800">
-              {currentView === 'dashboard' && 'Painel'}
-              {currentView === 'payments' && 'Pacientes'}
-              {currentView === 'expenses' && 'Lançar Despesa'}
-              {currentView === 'inventory' && 'Estoque'}
-              {currentView === 'reports' && 'Exportar Relatórios'}
-            </h1>
-            <p className="text-zinc-500 mt-1">
-              {currentView === 'dashboard' && 'Visão geral do seu consultório'}
-              {currentView === 'payments' && 'Gerencie os pagamentos dos pacientes'}
-              {currentView === 'expenses' && 'Registre as despesas do consultório'}
-              {currentView === 'inventory' && 'Controle os materiais do consultório'}
-              {currentView === 'reports' && 'Exporte relatórios para análise'}
-            </p>
-          </div>
+
+      <main id="main-content" tabIndex={-1} className="min-h-screen outline-none lg:ml-[256px]">
+        <div className="mx-auto max-w-[1360px] px-4 pt-18 pb-10 sm:px-6 lg:px-8 lg:pt-8">
+          {currentView !== 'dashboard' && (
+            <header className="apple-fade-up mb-6">
+              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[#0b0f17]">
+                {currentView === 'payments' && 'Pacientes & Pagamentos'}
+                {currentView === 'expenses' && 'Despesas'}
+                {currentView === 'inventory' && 'Controle de Estoque'}
+                {currentView === 'reports' && 'Relatórios'}
+              </h1>
+              <p className="mt-1 text-sm text-slate-600">
+                {currentView === 'payments' && 'Acompanhe recebimentos, métodos de pagamento e histórico de pacientes.'}
+                {currentView === 'expenses' && 'Registre e controle os custos operacionais do consultório.'}
+                {currentView === 'inventory' && 'Monitore níveis mínimos, reposições e valor em estoque.'}
+                {currentView === 'reports' && 'Gere planilhas mensais prontas para fechamento contábil.'}
+              </p>
+            </header>
+          )}
 
           {loading ? (
-            <div className="rounded-3xl bg-white p-10 text-center text-zinc-600 shadow-sm">
-              Carregando dados do sistema...
+            <div role="status" aria-live="polite" className="scarlet-card rounded-[26px] p-12 text-center text-slate-600">
+              Carregando dados do consultório...
             </div>
           ) : (
-            <>
+            <div key={currentView} className="apple-fade-up">
               {currentView === 'dashboard' && (
                 <DashboardView
+                  payments={payments}
+                  materials={materials}
                   onQuickAction={handleQuickAction}
                   onProcessing={withProcessing}
                 />
@@ -462,10 +476,8 @@ export function Dashboard({ onLogout }: DashboardProps) {
                   onMovement={handleMovement}
                 />
               )}
-              {currentView === 'reports' && (
-                <ReportsView />
-              )}
-            </>
+              {currentView === 'reports' && <ReportsView />}
+            </div>
           )}
         </div>
       </main>

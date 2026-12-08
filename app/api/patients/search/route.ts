@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { isDemoFallbackEnabled, searchDemoPatients } from '@/lib/demo-store'
 import { getVisiblePatientCpf } from '@/lib/patient-cpf'
 
 const MIN_QUERY_LENGTH = 2
@@ -11,6 +12,10 @@ export async function GET(req: Request) {
 
   if (query.length < MIN_QUERY_LENGTH) {
     return NextResponse.json([])
+  }
+
+  if (isDemoFallbackEnabled()) {
+    return NextResponse.json(searchDemoPatients(query))
   }
 
   const patients = await prisma.patient.findMany({

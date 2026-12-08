@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { Prisma } from '@/lib/generated/prisma'
 import prisma from '@/lib/prisma'
+import { deleteDemoExpense, isDemoFallbackEnabled, updateDemoExpense } from '@/lib/demo-store'
 import { MAX_TRANSACTION_AMOUNT } from '@/lib/amount'
 import { formatDateOnlyFromDate, parseDateOnlyToUtcDate } from '@/lib/date-utils'
 
@@ -25,6 +26,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   const { description, amount, date } = parse.data
+
+  if (isDemoFallbackEnabled()) {
+    const updated = updateDemoExpense(expenseId, { description, amount, date })
+    if (!updated) {
+      return NextResponse.json({ message: 'Despesa não encontrada' }, { status: 404 })
+    }
+    return NextResponse.json(updated)
+  }
 
   try {
     const expense = await prisma.expense.update({
@@ -55,6 +64,14 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const expenseId = Number(id)
   if (Number.isNaN(expenseId)) {
     return NextResponse.json({ message: 'ID inválido' }, { status: 400 })
+  }
+
+  if (isDemoFallbackEnabled()) {
+    const deleted = deleteDemoExpense(expenseId)
+    if (!deleted) {
+      return NextResponse.json({ message: 'Despesa não encontrada' }, { status: 404 })
+    }
+    return NextResponse.json({ success: true })
   }
 
   try {

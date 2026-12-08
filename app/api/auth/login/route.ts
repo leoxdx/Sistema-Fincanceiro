@@ -15,8 +15,9 @@ export async function POST(req: Request) {
   }
 
   const { email, password } = parse.data
-  const adminEmail = process.env.ADMIN_EMAIL
-  const adminPassword = process.env.ADMIN_PASSWORD
+  const isDev = process.env.NODE_ENV !== 'production'
+  const adminEmail = process.env.ADMIN_EMAIL || (isDev ? 'demo@demo.com' : undefined)
+  const adminPassword = process.env.ADMIN_PASSWORD || (isDev ? 'demo123' : undefined)
 
   if (!adminEmail || !adminPassword) {
     return NextResponse.json({ message: 'Servidor não configurado' }, { status: 500 })

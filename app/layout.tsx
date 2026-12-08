@@ -7,27 +7,25 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
-  title: 'Reference Financeiro',
-  description: 'Sistema de gestao para consultorio odontologico',
-  applicationName: 'Reference Financeiro',
+  title: 'Lumina · Gestão Financeira',
+  description: 'Plataforma de gestão financeira e controle de estoque para consultórios odontológicos',
+  applicationName: 'Lumina',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    title: 'Reference Financeiro',
+    title: 'Lumina',
     statusBarStyle: 'default'
   },
   icons: {
-    icon: [
-      { url: '/icon-reference-rounded.png', sizes: '1254x1254', type: 'image/png' }
-    ],
-    shortcut: ['/icon-reference-rounded.png'],
-    apple: [{ url: '/icon-reference-rounded.png', sizes: '1254x1254', type: 'image/png' }]
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: ['/icon.svg'],
+    apple: [{ url: '/icon-lumina.svg', type: 'image/svg+xml' }]
   },
   generator: 'Leonardo Souza'
 }
 
 export const viewport: Viewport = {
-  themeColor: '#059669',
+  themeColor: '#0062ff',
   viewportFit: 'cover'
 }
 

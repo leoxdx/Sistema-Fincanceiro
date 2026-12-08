@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { Prisma } from '@/lib/generated/prisma'
 import prisma from '@/lib/prisma'
+import { isDemoFallbackEnabled, recordDemoMovement } from '@/lib/demo-store'
 import { MAX_STOCK_QUANTITY } from '@/lib/amount'
 import { serializeMaterial, serializeMovement } from '@/lib/materials'
 
@@ -25,6 +26,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const { type, quantity, reason } = parse.data
+
+  if (isDemoFallbackEnabled()) {
+    const result = recordDemoMovement(materialId, { type, quantity, reason })
+    if ('error' in result) {
+      if (result.error === 'not_found') {
+        return NextResponse.json({ message: 'Material não encontrado' }, { status: 404 })
+      }
+      return NextResponse.json(
+        { message: `Estoque insuficiente. Disponível: ${result.available}` },
+        { status: 409 }
+      )
+    }
+    return NextResponse.json(result)
+  }
 
   try {
     const result = await prisma.$transaction(async (tx) => {

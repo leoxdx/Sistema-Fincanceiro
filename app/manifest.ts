@@ -2,25 +2,25 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Reference Financeiro',
-    short_name: 'Reference',
-    description: 'Sistema de gestao para consultorio odontologico',
+    name: 'Lumina · Gestão Financeira',
+    short_name: 'Lumina',
+    description: 'Plataforma de gestão financeira e controle de estoque para consultórios odontológicos',
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#f8fafc',
-    theme_color: '#059669',
+    background_color: '#f4f7fc',
+    theme_color: '#0062ff',
     icons: [
       {
-        src: '/icon-reference-rounded.png',
-        sizes: '1254x1254',
-        type: 'image/png',
+        src: '/icon-lumina.svg',
+        sizes: 'any',
+        type: 'image/svg+xml',
         purpose: 'any'
       },
       {
-        src: '/icon-reference-rounded.png',
-        sizes: '1254x1254',
-        type: 'image/png',
+        src: '/icon-lumina.svg',
+        sizes: 'any',
+        type: 'image/svg+xml',
         purpose: 'maskable'
       }
     ]

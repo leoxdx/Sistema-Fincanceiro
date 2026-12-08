@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lumina-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38A5FF"/>
+      <stop offset="48%" stop-color="#0062FF"/>
+      <stop offset="100%" stop-color="#0036B8"/>
+    </linearGradient>
+    <radialGradient id="lumina-glow" cx="28%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#7CC8FF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0036B8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lumina-spark" x1="18" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCEEFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lumina-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lumina-glow)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.36" stroke-width="1.5"/>
+  <path d="M32 13C33.4 24.4 39.6 30.6 51 32C39.6 33.4 33.4 39.6 32 51C30.6 39.6 24.4 33.4 13 32C24.4 30.6 30.6 24.4 32 13Z" fill="url(#lumina-spark)"/>
+  <circle cx="45" cy="19" r="3" fill="#FFFFFF" fill-opacity="0.85"/>
+</svg>

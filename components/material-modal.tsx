@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Material } from '@/lib/types'
 import { parseCurrencyAmount, parseQuantity } from '@/lib/amount'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -120,41 +120,49 @@ export function MaterialModal({ isOpen, onClose, onSave, initialData }: Material
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-zinc-800">
+          <DialogTitle className="text-[#0b0f17]">
             {initialData ? 'Editar Material' : 'Adicionar Material'}
           </DialogTitle>
+          <DialogDescription className="text-slate-600">
+            {initialData
+              ? 'Atualize os dados, estoque mínimo ou fornecedor deste item.'
+              : 'Cadastre um novo insumo odontológico no controle de estoque.'}
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="materialName" className="text-zinc-700">Nome do Material</Label>
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-4" noValidate>
+          <div className="space-y-1.5">
+            <Label htmlFor="materialName" className="text-xs font-semibold text-slate-700">Nome do Material</Label>
             <Input
               id="materialName"
               placeholder="Ex: Luva de procedimento, Anestésico, Broca..."
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={errors.name ? 'border-red-500' : ''}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'material-name-error' : undefined}
+              className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.name ? 'border-red-500' : ''}`}
             />
-            {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+            {errors.name && <p id="material-name-error" role="alert" className="text-xs font-medium text-red-600">{errors.name}</p>}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="materialCategory" className="text-zinc-700">Categoria</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="materialCategory" className="text-xs font-semibold text-slate-700">Categoria</Label>
               <Input
                 id="materialCategory"
                 placeholder="Ex: Descartáveis, Instrumentos..."
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
+                className="h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-zinc-700">Unidade</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="materialUnit" className="text-xs font-semibold text-slate-700">Unidade</Label>
               <Select value={unit} onValueChange={setUnit}>
-                <SelectTrigger className="w-full bg-white">
+                <SelectTrigger id="materialUnit" aria-label="Selecionar unidade de medida" className="h-10 w-full rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5">
                   <SelectValue placeholder="Unidade" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-2xl">
                   {unitOptions.map((option) => (
                     <SelectItem key={option} value={option}>{option}</SelectItem>
                   ))}
@@ -164,8 +172,8 @@ export function MaterialModal({ isOpen, onClose, onSave, initialData }: Material
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="materialQuantity" className="text-zinc-700">Quantidade</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="materialQuantity" className="text-xs font-semibold text-slate-700">Quantidade</Label>
               <Input
                 id="materialQuantity"
                 type="text"
@@ -173,13 +181,15 @@ export function MaterialModal({ isOpen, onClose, onSave, initialData }: Material
                 placeholder="0"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className={errors.quantity ? 'border-red-500' : ''}
+                aria-invalid={Boolean(errors.quantity)}
+                aria-describedby={errors.quantity ? 'material-qty-error' : undefined}
+                className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.quantity ? 'border-red-500' : ''}`}
               />
-              {errors.quantity && <p className="text-sm text-red-500">{errors.quantity}</p>}
+              {errors.quantity && <p id="material-qty-error" role="alert" className="text-xs font-medium text-red-600">{errors.quantity}</p>}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="materialMin" className="text-zinc-700">Estoque mínimo</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="materialMin" className="text-xs font-semibold text-slate-700">Estoque mínimo</Label>
               <Input
                 id="materialMin"
                 type="text"
@@ -187,13 +197,15 @@ export function MaterialModal({ isOpen, onClose, onSave, initialData }: Material
                 placeholder="0"
                 value={minQuantity}
                 onChange={(e) => setMinQuantity(e.target.value)}
-                className={errors.minQuantity ? 'border-red-500' : ''}
+                aria-invalid={Boolean(errors.minQuantity)}
+                aria-describedby={errors.minQuantity ? 'material-min-error' : undefined}
+                className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.minQuantity ? 'border-red-500' : ''}`}
               />
-              {errors.minQuantity && <p className="text-sm text-red-500">{errors.minQuantity}</p>}
+              {errors.minQuantity && <p id="material-min-error" role="alert" className="text-xs font-medium text-red-600">{errors.minQuantity}</p>}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="materialCost" className="text-zinc-700">Custo unit. (R$)</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="materialCost" className="text-xs font-semibold text-slate-700">Custo unit. (R$)</Label>
               <Input
                 id="materialCost"
                 type="text"
@@ -201,37 +213,41 @@ export function MaterialModal({ isOpen, onClose, onSave, initialData }: Material
                 placeholder="0,00"
                 value={unitCost}
                 onChange={(e) => setUnitCost(e.target.value)}
-                className={errors.unitCost ? 'border-red-500' : ''}
+                aria-invalid={Boolean(errors.unitCost)}
+                aria-describedby={errors.unitCost ? 'material-cost-error' : undefined}
+                className={`h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white ${errors.unitCost ? 'border-red-500' : ''}`}
               />
-              {errors.unitCost && <p className="text-sm text-red-500">{errors.unitCost}</p>}
+              {errors.unitCost && <p id="material-cost-error" role="alert" className="text-xs font-medium text-red-600">{errors.unitCost}</p>}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="materialSupplier" className="text-zinc-700">Fornecedor (opcional)</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="materialSupplier" className="text-xs font-semibold text-slate-700">Fornecedor (opcional)</Label>
             <Input
               id="materialSupplier"
               placeholder="Ex: Dental Cremer, Fornecedor local..."
               value={supplier}
               onChange={(e) => setSupplier(e.target.value)}
+              className="h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="materialNotes" className="text-zinc-700">Observações (opcional)</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="materialNotes" className="text-xs font-semibold text-slate-700">Observações (opcional)</Label>
             <Input
               id="materialNotes"
               placeholder="Ex: Lote, validade, local de armazenamento..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
+              className="h-10 rounded-2xl border-slate-200/90 bg-[#f4f7fc] px-3.5 focus-visible:bg-white"
             />
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="apple-press rounded-full">
               Cancelar
             </Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={loading}>
+            <Button type="submit" className="apple-press rounded-full bg-[#0b0f17] text-white hover:bg-[#1a2234]" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -4,15 +4,13 @@ import { useMemo, useState } from 'react'
 import { Material, MovementType } from '@/lib/types'
 import { getMaterialStatus } from '@/lib/materials'
 import { formatCurrency } from '@/lib/utils-format'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Package, PackagePlus, AlertTriangle, DollarSign, Search, ArrowLeftRight, Pencil, Trash2 } from 'lucide-react'
+import { Package, PackagePlus, AlertTriangle, Search, ArrowLeftRight, Pencil, Trash2 } from 'lucide-react'
 import { MaterialModal, MaterialFormData } from './material-modal'
 import { StockMovementModal } from './stock-movement-modal'
 
@@ -24,10 +22,10 @@ interface InventoryViewProps {
   onMovement: (materialId: string, data: { type: MovementType; quantity: number; reason: string }) => Promise<void>
 }
 
-const statusConfig: Record<string, { label: string; className: string }> = {
-  ok: { label: 'OK', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' },
-  low: { label: 'Baixo', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100' },
-  out: { label: 'Esgotado', className: 'bg-red-100 text-red-700 hover:bg-red-100' }
+const statusConfig: Record<string, { label: string; dot: string; className: string }> = {
+  ok: { label: 'OK', dot: 'bg-emerald-500', className: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70' },
+  low: { label: 'Baixo', dot: 'bg-amber-500', className: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/70' },
+  out: { label: 'Esgotado', dot: 'bg-red-500', className: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/70' }
 }
 
 const ALL_CATEGORIES = '__all__'
@@ -86,174 +84,212 @@ export function InventoryView({ materials, onAddMaterial, onEditMaterial, onDele
     }
   }
 
-  const summaryCards = [
-    { label: 'Total de itens', value: String(totalItems), icon: <Package className="h-5 w-5" />, color: 'text-primary bg-primary/10' },
-    { label: 'Itens em falta/baixa', value: String(lowCount), icon: <AlertTriangle className="h-5 w-5" />, color: 'text-amber-600 bg-amber-100' },
-    { label: 'Valor em estoque', value: formatCurrency(totalValue), icon: <DollarSign className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-100' }
-  ]
-
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {summaryCards.map((card) => (
-          <Card key={card.label} className="bg-white shadow-sm">
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${card.color}`}>
-                {card.icon}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm text-zinc-500">{card.label}</p>
-                <p className="truncate text-xl font-bold text-zinc-800">{card.value}</p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+    <div className="space-y-5">
+      {/* Scarlet 3-Card Bento Header */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="scarlet-hero-gradient relative overflow-hidden rounded-[26px] p-6 text-white shadow-[0_12px_32px_rgba(0,87,255,0.2)] lg:col-span-6">
+          <p className="text-sm font-medium text-white/85">Valor total em estoque</p>
+          <p className="mt-2 text-4xl font-light tracking-tight tabular-nums">
+            {formatCurrency(totalValue)}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {categories.slice(0, 4).map((cat) => (
+              <span key={cat} className="rounded-full bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur-md">
+                {cat}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="scarlet-card flex flex-col justify-between rounded-[26px] p-5 lg:col-span-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+            <Package className="h-4 w-4 text-slate-600" />
+            <span>Total de itens</span>
+          </div>
+          <p className="my-3 text-4xl font-light tracking-tight text-[#0b0f17] tabular-nums">
+            {String(totalItems).padStart(2, '0')}
+          </p>
+          <p className="text-xs text-slate-600">{categories.length} categorias ativas</p>
+        </div>
+
+        <div className="scarlet-orb-card flex flex-col justify-between rounded-[26px] p-5 text-white shadow-[0_12px_32px_rgba(0,94,255,0.2)] lg:col-span-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-white/95">
+            <AlertTriangle className="h-4 w-4 text-white/90" />
+            <span>Em falta / baixa</span>
+          </div>
+          <p className="my-3 text-4xl font-light tracking-tight tabular-nums">
+            {String(lowCount).padStart(2, '0')}
+          </p>
+          <p className="text-xs text-white/85">
+            {lowCount > 0 ? 'Reposição recomendada' : 'Todos os níveis normais'}
+          </p>
+        </div>
       </div>
 
-      <Card className="bg-white shadow-sm">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-            <div className="min-w-0 space-y-2">
-              <Label className="text-sm text-zinc-600">Buscar</Label>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                <Input
-                  placeholder="Nome, categoria ou fornecedor..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="bg-zinc-50 pl-9"
-                />
-              </div>
+      {/* Main Inventory Table Card */}
+      <div className="scarlet-card rounded-[26px] p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <Package className="h-4 w-4 text-slate-600" />
+            <h2 className="text-base font-semibold text-[#0b0f17]">Materiais em estoque</h2>
+            <span className="rounded-full bg-[#f1f5fb] px-2.5 py-0.5 text-xs font-medium text-slate-500">
+              {filtered.length}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative sm:w-60">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+              <Input
+                type="search"
+                aria-label="Buscar materiais por nome, categoria ou fornecedor"
+                placeholder="Nome, categoria ou fornecedor..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-10 rounded-full border-slate-200/90 bg-[#f4f7fc] pl-10 text-sm focus-visible:bg-white focus-visible:ring-[#0057ff]"
+              />
             </div>
-            <div className="min-w-0 space-y-2 sm:w-48">
-              <Label className="text-sm text-zinc-600">Categoria</Label>
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Todas" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL_CATEGORIES}>Todas</SelectItem>
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category}>{category}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button onClick={handleAddClick} className="bg-primary hover:bg-primary/90">
-              <PackagePlus className="mr-2 h-4 w-4" />
+
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger aria-label="Filtrar materiais por categoria" className="h-10 w-full rounded-full border-slate-200/90 bg-[#f4f7fc] px-4 sm:w-44">
+                <SelectValue placeholder="Categoria" />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl">
+                <SelectItem value={ALL_CATEGORIES}>Todas categorias</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Button
+              onClick={handleAddClick}
+              className="h-10 rounded-full bg-[#0b0f17] px-5 text-sm font-medium text-white shadow-[0_6px_18px_rgba(11,15,23,0.16)] hover:bg-[#1a2234]"
+            >
+              <PackagePlus className="mr-1.5 h-4 w-4" />
               Novo Material
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      <Card className="bg-white shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-zinc-800">Materiais em Estoque</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* Mobile cards */}
-          <div className="md:hidden">
-            {filtered.length === 0 ? (
-              <div className="rounded-md border border-zinc-200 p-5 text-center text-sm text-zinc-500">
-                Nenhum material encontrado
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-md border border-zinc-200">
-                {filtered.map((material) => {
-                  const status = getMaterialStatus(material)
-                  return (
-                    <div key={material.id} className="border-b border-zinc-100 bg-white px-3 py-3 last:border-b-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-zinc-800">{material.name}</p>
-                          <p className="mt-0.5 text-xs text-zinc-500">{material.category}</p>
-                        </div>
-                        <Badge className={statusConfig[status].className}>{statusConfig[status].label}</Badge>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between">
-                        <p className="text-sm text-zinc-700">
-                          <span className="font-semibold">{material.quantity}</span> {material.unit}
-                          <span className="text-zinc-400"> / mín. {material.minQuantity}</span>
-                        </p>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="icon" aria-label="Movimentar" onClick={() => setMovementMaterial(material)} className="h-8 w-8 text-zinc-500 hover:bg-primary/10 hover:text-primary">
-                            <ArrowLeftRight className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEditClick(material)} className="h-8 w-8 text-zinc-500 hover:bg-primary/10 hover:text-primary">
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" aria-label="Excluir" onClick={() => setDeleteMaterial(material)} className="h-8 w-8 text-zinc-500 hover:bg-red-50 hover:text-red-500">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
+        {/* Mobile cards */}
+        <div className="mt-5 space-y-2.5 md:hidden">
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl bg-[#f7f9fd] p-6 text-center text-sm text-slate-600">
+              Nenhum material encontrado
+            </div>
+          ) : (
+            filtered.map((material) => {
+              const status = getMaterialStatus(material)
+              const cfg = statusConfig[status]
+              return (
+                <div key={material.id} className="rounded-2xl bg-[#f7f9fd] p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#0b0f17]">{material.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{material.category} · {material.supplier || 'Sem fornecedor'}</p>
                     </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+                    <Badge className={`${cfg.className} rounded-full border-0 px-2.5 py-0.5 text-xs font-medium`}>
+                      <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+                      {cfg.label}
+                    </Badge>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <p className="text-sm text-[#0b0f17] tabular-nums">
+                      <span className="font-semibold">{material.quantity}</span> {material.unit}
+                      <span className="text-slate-600"> · mín. {material.minQuantity}</span>
+                    </p>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" aria-label={`Movimentar estoque de ${material.name}`} onClick={() => setMovementMaterial(material)} className="h-8 w-8 rounded-full text-slate-600 hover:bg-[#eef4ff] hover:text-[#0047cc]">
+                        <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`Editar ${material.name}`} onClick={() => handleEditClick(material)} className="h-8 w-8 rounded-full text-slate-600 hover:bg-[#eef4ff] hover:text-[#0047cc]">
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`Excluir ${material.name}`} onClick={() => setDeleteMaterial(material)} className="h-8 w-8 rounded-full text-slate-600 hover:bg-red-50 hover:text-red-600">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
 
-          {/* Desktop table */}
-          <div className="hidden rounded-lg border border-zinc-200 md:block md:overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-zinc-50 hover:bg-zinc-50">
-                  <TableHead className="font-semibold text-zinc-700">Material</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Categoria</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Estoque</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Mínimo</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Custo unit.</TableHead>
-                  <TableHead className="font-semibold text-zinc-700">Status</TableHead>
-                  <TableHead className="text-right font-semibold text-zinc-700">Ações</TableHead>
+        {/* Desktop table */}
+        <div className="mt-5 hidden overflow-hidden rounded-2xl border border-slate-100 md:block">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-slate-100 bg-[#f7f9fd] hover:bg-[#f7f9fd]">
+                <TableHead className="text-xs font-semibold text-slate-600">Material</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Categoria</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Estoque</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Mínimo</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Custo unit.</TableHead>
+                <TableHead className="text-xs font-semibold text-slate-600">Status</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-slate-600">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-10 text-center text-sm text-slate-600">
+                    Nenhum material encontrado
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="py-8 text-center text-zinc-500">
-                      Nenhum material encontrado
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filtered.map((material) => {
-                    const status = getMaterialStatus(material)
-                    return (
-                      <TableRow key={material.id} className="transition-colors hover:bg-zinc-50">
-                        <TableCell className="font-medium text-zinc-800">
-                          {material.name}
-                          {material.supplier && <span className="block text-xs font-normal text-zinc-400">{material.supplier}</span>}
-                        </TableCell>
-                        <TableCell className="text-zinc-600">{material.category}</TableCell>
-                        <TableCell className="font-semibold text-zinc-800">{material.quantity} {material.unit}</TableCell>
-                        <TableCell className="text-zinc-500">{material.minQuantity}</TableCell>
-                        <TableCell className="text-zinc-600">{material.unitCost ? formatCurrency(material.unitCost) : '—'}</TableCell>
-                        <TableCell>
-                          <Badge className={statusConfig[status].className}>{statusConfig[status].label}</Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" aria-label="Movimentar" onClick={() => setMovementMaterial(material)} className="h-8 w-8 text-zinc-500 hover:bg-primary/10 hover:text-primary">
-                              <ArrowLeftRight className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEditClick(material)} className="h-8 w-8 text-zinc-500 hover:bg-primary/10 hover:text-primary">
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" aria-label="Excluir" onClick={() => setDeleteMaterial(material)} className="h-8 w-8 text-zinc-500 hover:bg-red-50 hover:text-red-500">
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+              ) : (
+                filtered.map((material) => {
+                  const status = getMaterialStatus(material)
+                  const cfg = statusConfig[status]
+                  return (
+                    <TableRow key={material.id} className="border-slate-100/80 transition-colors hover:bg-[#f7faff]">
+                      <TableCell>
+                        <p className="font-medium text-[#0b0f17]">{material.name}</p>
+                        {material.supplier && (
+                          <span className="block text-xs text-slate-600">{material.supplier}</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <span className="rounded-full bg-[#f1f5fb] px-2.5 py-1 text-xs font-medium text-slate-600">
+                          {material.category}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-semibold text-[#0b0f17] tabular-nums">
+                        {material.quantity} {material.unit}
+                      </TableCell>
+                      <TableCell className="text-sm text-slate-500 tabular-nums">{material.minQuantity}</TableCell>
+                      <TableCell className="text-sm text-slate-600 tabular-nums">
+                        {material.unitCost ? formatCurrency(material.unitCost) : '—'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`${cfg.className} rounded-full border-0 px-3 py-1 text-xs font-medium`}>
+                          <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+                          {cfg.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button variant="ghost" size="icon" aria-label={`Movimentar estoque de ${material.name}`} onClick={() => setMovementMaterial(material)} className="h-8 w-8 rounded-full text-slate-600 hover:bg-[#eef4ff] hover:text-[#0047cc]">
+                            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                          <Button variant="ghost" size="icon" aria-label={`Editar ${material.name}`} onClick={() => handleEditClick(material)} className="h-8 w-8 rounded-full text-slate-600 hover:bg-[#eef4ff] hover:text-[#0047cc]">
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                          <Button variant="ghost" size="icon" aria-label={`Excluir ${material.name}`} onClick={() => setDeleteMaterial(material)} className="h-8 w-8 rounded-full text-slate-600 hover:bg-red-50 hover:text-red-600">
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
 
       <MaterialModal
         isOpen={isModalOpen}
@@ -270,7 +306,7 @@ export function InventoryView({ materials, onAddMaterial, onEditMaterial, onDele
       />
 
       <AlertDialog open={!!deleteMaterial} onOpenChange={() => setDeleteMaterial(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[24px]">
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
             <AlertDialogDescription>
@@ -278,19 +314,17 @@ export function InventoryView({ materials, onAddMaterial, onEditMaterial, onDele
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => {
                 try {
-                  if (deleteMaterial) {
-                    await onDeleteMaterial(deleteMaterial.id)
-                  }
+                  if (deleteMaterial) await onDeleteMaterial(deleteMaterial.id)
                   setDeleteMaterial(null)
                 } catch {
-                  // Error toast is handled by the parent action.
+                  // Error toast handled by parent
                 }
               }}
-              className="bg-red-500 hover:bg-red-600"
+              className="rounded-full bg-red-500 hover:bg-red-600"
             >
               Excluir
             </AlertDialogAction>
